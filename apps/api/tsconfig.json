@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "types": [],
+    "tsBuildInfoFile": "../../.cache/tsconfig.api.tsbuildinfo",
+    "paths": {
+      "@figops/contracts": ["../../packages/contracts/src/index.ts"],
+      "@figops/contracts/*": ["../../packages/contracts/src/*"]
+    }
+  },
+  "include": ["src"]
+}

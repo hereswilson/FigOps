@@ -1,0 +1,71 @@
+{
+  "name": "FigOps",
+  "id": "figops-multi-platform-handoff-engine",
+  "api": "1.0.0",
+  "main": "plugin.js",
+  "ui": "ui.html",
+  "editorType": ["figma", "dev"],
+  "capabilities": ["codegen"],
+  "documentAccess": "dynamic-page",
+  "parameters": [
+    {
+      "name": "Work item",
+      "key": "work-item",
+      "description": "Open a work item key, issue URL, or branch name in FigOps.",
+      "allowFreeform": true,
+      "optional": true
+    }
+  ],
+  "parameterOnly": false,
+  "relaunchButtons": [
+    {
+      "command": "syncFigOps",
+      "name": "Sync FigOps"
+    }
+  ],
+  "networkAccess": {
+    "allowedDomains": [
+      "https://dev.azure.com",
+      "https://*.atlassian.net",
+      "https://api.github.com",
+      "https://gitlab.com",
+      "https://api.bitbucket.org",
+      "https://api.linear.app",
+      "https://app.asana.com",
+      "https://api.monday.com",
+      "https://api.trello.com",
+      "https://api.clickup.com",
+      "https://api.notion.com",
+      "https://www.wrike.com",
+      "https://3.basecampapi.com",
+      "https://api.zenhub.com",
+      "https://api.app.shortcut.com",
+      "https://api.height.app",
+      "https://*.youtrack.cloud",
+      "https://api.productboard.com",
+      "https://*.aha.io",
+      "https://*.service-now.com",
+      "https://*.jiraalign.com",
+      "https://rally1.rallydev.com",
+      "https://*.tpondemand.com",
+      "https://graph.microsoft.com",
+      "https://api.airtable.com",
+      "https://api.smartsheet.com",
+      "https://coda.io",
+      "https://api.figops.dev",
+      "wss://api.figops.dev"
+    ],
+    "devAllowedDomains": [
+      "http://localhost:8787",
+      "ws://localhost:8787",
+      "http://localhost:3000",
+      "http://localhost:5000",
+      "https://localhost:5001"
+    ],
+    "reasoning": "FigOps reads tracked work, PR status, sprint data, and QA pages from configured enterprise systems."
+  },
+  "codegenLanguages": [
+    { "label": "Razor", "value": "PLAINTEXT" },
+    { "label": "TSX", "value": "TYPESCRIPT" }
+  ]
+}

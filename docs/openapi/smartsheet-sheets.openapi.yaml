@@ -1,0 +1,238 @@
+openapi: 3.0.3
+info:
+  title: FigOps Smartsheet Sheet Contract
+  version: 1.0.0
+paths:
+  /2.0/sheets/{sheet_id}/columns:
+    get:
+      operationId: listSmartsheetColumns
+      parameters:
+        - $ref: "#/components/parameters/SheetId"
+        - name: level
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Sheet columns
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SmartsheetColumnListDto"
+  /2.0/sheets/{sheet_id}/rows/{row_id}:
+    get:
+      operationId: getSmartsheetRow
+      parameters:
+        - $ref: "#/components/parameters/SheetId"
+        - $ref: "#/components/parameters/RowId"
+        - name: include
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Sheet row
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SmartsheetRowDto"
+  /2.0/sheets/{sheet_id}:
+    get:
+      operationId: getSmartsheetSheet
+      parameters:
+        - $ref: "#/components/parameters/SheetId"
+        - name: page
+          in: query
+          schema:
+            type: string
+        - name: pageSize
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Sheet page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SmartsheetSheetDto"
+  /2.0/sheets/{sheet_id}/rows/{row_id}/discussions:
+    get:
+      operationId: listSmartsheetRowDiscussions
+      parameters:
+        - $ref: "#/components/parameters/SheetId"
+        - $ref: "#/components/parameters/RowId"
+        - name: include
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: string
+        - name: pageSize
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Row discussions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SmartsheetDiscussionListDto"
+    post:
+      operationId: createSmartsheetRowDiscussion
+      parameters:
+        - $ref: "#/components/parameters/SheetId"
+        - $ref: "#/components/parameters/RowId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SmartsheetCreateDiscussionRequestDto"
+      responses:
+        "200":
+          description: Discussion created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SmartsheetDiscussionDto"
+components:
+  parameters:
+    SheetId:
+      name: sheet_id
+      in: path
+      required: true
+      schema:
+        type: string
+    RowId:
+      name: row_id
+      in: path
+      required: true
+      schema:
+        type: string
+  schemas:
+    SmartsheetCellDto:
+      type: object
+      required:
+        - columnId
+      properties:
+        columnId:
+          oneOf:
+            - type: integer
+            - type: string
+        displayValue:
+          type: string
+        value: {}
+    SmartsheetRowDto:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          type: integer
+        rowNumber:
+          type: integer
+        permalink:
+          type: string
+        cells:
+          type: array
+          items:
+            $ref: "#/components/schemas/SmartsheetCellDto"
+    SmartsheetSheetDto:
+      type: object
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/SmartsheetRowDto"
+        pageNumber:
+          type: integer
+        totalPages:
+          type: integer
+    SmartsheetCommentDto:
+      type: object
+      properties:
+        id:
+          type: integer
+        text:
+          type: string
+        createdAt:
+          type: string
+        createdBy:
+          type: object
+          properties:
+            name:
+              type: string
+            email:
+              type: string
+    SmartsheetDiscussionDto:
+      type: object
+      properties:
+        id:
+          type: integer
+        comments:
+          type: array
+          items:
+            $ref: "#/components/schemas/SmartsheetCommentDto"
+    SmartsheetDiscussionListDto:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/SmartsheetDiscussionDto"
+        pageNumber:
+          type: integer
+        totalPages:
+          type: integer
+    SmartsheetColumnDto:
+      type: object
+      required:
+        - id
+        - title
+        - type
+      properties:
+        id:
+          oneOf:
+            - type: integer
+            - type: string
+        title:
+          type: string
+        type:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        locked:
+          type: boolean
+        lockedForUser:
+          type: boolean
+        systemColumnType:
+          type: string
+    SmartsheetColumnListDto:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/SmartsheetColumnDto"
+        pageNumber:
+          type: integer
+        totalPages:
+          type: integer
+    SmartsheetCreateDiscussionRequestDto:
+      type: object
+      required:
+        - comment
+      properties:
+        comment:
+          type: object
+          required:
+            - text
+          properties:
+            text:
+              type: string

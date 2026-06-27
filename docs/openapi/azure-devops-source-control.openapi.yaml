@@ -1,0 +1,80 @@
+openapi: 3.0.3
+info:
+  title: FigOps Azure DevOps Source Control Contract
+  version: 1.0.0
+paths:
+  /_apis/git/repositories/{repository_id}/pullrequests/{pull_request_id}:
+    get:
+      operationId: getAdoPullRequest
+      parameters:
+        - name: repository_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: pull_request_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: includeCommits
+          in: query
+          schema:
+            type: boolean
+        - name: api-version
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Pull request with optional commits
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdoPullRequestDto"
+components:
+  schemas:
+    AdoCommitRefDto:
+      type: object
+      properties:
+        commitId:
+          type: string
+        comment:
+          type: string
+        author:
+          type: object
+          properties:
+            name:
+              type: string
+            date:
+              type: string
+        remoteUrl:
+          type: string
+        url:
+          type: string
+    AdoPullRequestDto:
+      type: object
+      properties:
+        pullRequestId:
+          oneOf:
+            - type: integer
+            - type: string
+        title:
+          type: string
+        status:
+          type: string
+        remoteUrl:
+          type: string
+        url:
+          type: string
+        sourceRefName:
+          type: string
+        commits:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdoCommitRefDto"
+        lastMergeSourceCommit:
+          type: object
+          properties:
+            commitId:
+              type: string

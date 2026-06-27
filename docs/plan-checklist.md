@@ -1,0 +1,567 @@
+# FigOps Plan Checklist
+
+Use this as the living acceptance checklist for the Multi-Platform Handoff Engine. Items marked complete are represented in the current repo; pending items are either production-hardening work, manual verification, or future platform capabilities discussed during planning.
+
+## Legend
+
+- `[x]` Implemented or scaffolded in the current product codebase.
+- `[ ]` Not complete yet, or needs deeper production implementation.
+
+## Project And Tooling
+
+- [x] Vite + React + TypeScript Figma plugin scaffold.
+- [x] Vitest test setup.
+- [x] Strict TypeScript setup.
+- [x] Separate UI and plugin sandbox Vite builds.
+- [x] Figma manifest for Design + Dev Mode.
+- [x] Figma codegen capability enabled.
+- [x] Repo-local pnpm launcher at `scripts/pnpm-local.mjs`.
+- [x] `pnpm-lock.yaml` generated and committed-ready.
+- [x] pnpm supply-chain hardening in `pnpm-workspace.yaml`.
+- [x] `minimumReleaseAge` enabled.
+- [x] `blockExoticSubdeps` enabled.
+- [x] `trustPolicy: no-downgrade` enabled.
+- [x] `strictDepBuilds` enabled.
+- [x] `allowBuilds` explicitly lists reviewed build-script packages.
+- [x] Optional `msgpackr-extract` native build script is explicitly denied for the React Doctor dependency path.
+- [x] React Doctor pinned as a dev-only advisory scanner.
+- [x] `pnpm react:doctor` script runs with score/telemetry disabled and dead-code analysis skipped for Figma/Vite entrypoint compatibility.
+- [x] Tiered verification scripts: `verify:fast`, `verify:providers`, `verify:full`, and `verify:ci`.
+- [x] Opt-in Stryker mutation testing scripts: `test:mutation:dry` and `test:mutation`.
+- [x] Targeted test lane scripts for provider contracts, Figma runtime smoke, visual-state regression, and Playwright browser E2E.
+- [x] Post-build Figma import preflight script verifies `dist/manifest.json`, built plugin/UI assets, codegen manifest fields, network-domain gates, and dev-server/source leakage before manual import.
+- [x] Testing governance meta-test lane added to enforce slice/layer, feature, provider, generated-contract, PublicAPI/CQRS/mediator, architecture-boundary, UI, designer/HCI, accessibility, cross-browser/device, runtime, security, resilience, data migration/versioning, concurrency/race, performance, release/package smoke, privacy/compliance, manual-verification, backend-todo, and tooling coverage catalogs.
+- [x] Engineering doctrine formalizes Ardalis, Uncle Bob, Kent Beck, Martin Fowler, and specialist Lindy lenses into `docs/engineering-doctrine.md`, with tests guarding its automate-vs-review split.
+- [x] Doctrine pass playbook defines how to apply the doctrine to codebase passes with red-green-refactor, pass types, evidence ledgers, stop conditions, and safe delegation rules.
+- [x] Enterprise hardening steelman is converted into a governed TDD checklist in `docs/enterprise-hardening-tdd-checklist.md`.
+- [x] Source-test obligation governance turns red when new production source files lack direct non-meta test references or explicit test-obligation entries with typed lanes.
+- [x] Smart source-test lane inference mirrors required evidence by architecture path and role: layer, composition, UI/accessibility, adapter/integration, PublicAPI/contract, security boundary, resilience/persistence, Figma runtime, and hot-path performance code.
+- [x] Performance governance explicitly requires p50/p95/p99 tail-latency helpers, budget assertions, ranked Markdown/JSON reports, a dedicated `test:performance` script, and `verify:full` inclusion.
+- [x] Configuration-hardcoding governance guards settings-routed documentation diagnostics and centralized codegen defaults.
+- [x] ESLint 9 configured with TypeScript, React Hooks, JSX a11y, Testing Library, jest-dom, and Vitest rules.
+- [x] dependency-cruiser configured for circular dependency and Clean Architecture layer-direction checks.
+- [x] Knip configured for unused-code, dependency, and unresolved-import analysis.
+- [x] `jest-axe` added for automated UI accessibility checks.
+- [x] OSV-Scanner wrapper added as an optional advisory security scan.
+- [x] OSV-Scanner CLI installed locally through WinGet and wrapper updated to resolve WinGet installs before shell PATH refresh.
+- [x] OSV remediation overrides pin vulnerable transitive `qs` and `uuid` versions to fixed releases.
+- [x] Socket CLI pinned with a quota-aware opt-in scan wrapper; `pnpm security:socket` requires `SOCKET_SCAN_ENABLED=1` and `SOCKET_CLI_API_TOKEN` and stays outside `verify:full`.
+- [x] TanStack Query pinned for UI-layer bridge query caching, deduplication, mutations, and invalidation.
+- [x] TanStack Form, Table, Virtual, and Pacer pinned for targeted UI-layer form state, diagnostics tables, long-list rendering, and debounced edit settling.
+- [x] Effect pinned for typed Application orchestration and Infrastructure provider/service boundaries.
+- [x] Typesafe tooling candidates from `awesome-typesafe` pinned with policy docs: TS-Pattern, typeid-js, gql.tada, Valibot, Orval, and type-fest.
+- [x] Typesafe tooling implemented in appropriate seams: typeid-js is centralized in the shared kernel for AppError, plugin bridge, task action, outbox, and correlation IDs; TS-Pattern covers outbox, provider health, query invalidation, and audit-kind branching; Valibot backs shared plugin/backend contract validation through the local `RuntimeSchema<T>` adapter; type-fest is used type-only for read models, query invalidation event types, PublicAPI option/filter contracts, and generated DTO adapters; gql.tada covers Linear, Zenhub, and monday Infrastructure GraphQL documents; Orval remains dev-time OpenAPI scaffolding.
+- [x] Orval provider generation covers REST DTOs and URL helpers for ADO, Jira, GitHub, GitLab, Bitbucket, Asana, ClickUp, Microsoft Planner, Smartsheet, and Confluence, consumed only by Infrastructure adapters and mapped back into Domain read models.
+- [x] Provider API contract inventory classifies every cataloged provider as Orval-ready, GraphQL, tenant/instance Swagger, handwritten REST, or not applicable, with no remaining static Orval candidate backlog.
+- [x] `node-linker=hoisted` set for Windows/Codex sandbox compatibility.
+- [x] Corepack enabled `pnpm@11.5.1` so plain `pnpm test` works without the repo-local launcher.
+- [x] Backend-ready workspace scaffold added with `apps/api` and `packages/contracts`.
+- [x] Shared contracts package owns browser-safe API route constants, billing-plan names, request/response envelopes, and runtime validation helpers.
+- [x] Backend API scaffold owns a Cloudflare Worker-style router with Domain/Application/Infrastructure/Presentation boundaries.
+- [x] Backend API route scaffold covers `/api/health`, OAuth start/callback placeholders, plugin session creation, handoff sync queueing, usage event recording, and project creation.
+- [x] Backend state ports and tests cover KV-backed plugin sessions, D1-backed usage events, and R2-backed generated artifacts.
+- [x] Plugin manifest includes an explicit backend API release domain and Wrangler local dev domain instead of requiring wildcard network access.
+- [x] Wrangler deployment config added at `apps/api/wrangler.toml`; Wrangler remains pinned through explicit `pnpm dlx wrangler@4.98.0` scripts instead of default install because its native dependencies require build-script approval.
+- [x] Backend scaffold verification scripts added: `test:api`, `api:typecheck`, and `contracts:typecheck`.
+
+## Architecture
+
+- [x] Vertically sliced modular monolith under `src/modules`.
+- [x] Five slices: `settings-management`, `task-management`, `code-generation`, `visual-qa`, and `implementation-intake`.
+- [x] Add `implementation-intake` slice for structured code-back-in parsing, comparison, and designer-approved updates.
+- [x] App composition root under `src/app`.
+- [x] Shared kernel under `src/core`.
+- [x] Shared storage/cache ports keep local Figma persistence separate from future DB/Redis adapters.
+- [x] Platform catalog separates theoretical platform capabilities from currently implemented adapter capabilities.
+- [x] Platform catalog tracks integration depth with `implementedDepth`, `backendFreeTargetDepth`, and `nativeCapabilityGaps`.
+- [x] Platform setup guide metadata exists for every cataloged provider.
+- [x] Provider API sample profiles record official docs, sample request shapes, and live-test mode for every cataloged provider.
+- [x] Platform readiness matrix documents every mentioned provider and its readiness status.
+- [x] Each slice has `Domain`, `Application`, `Infrastructure`, `UI`, and `PublicAPI`.
+- [x] Cross-slice imports restricted to `PublicAPI`.
+- [x] Architecture test guards against cross-slice imports into internal layers.
+- [x] Central typed mediator routes Commands, Queries, and Events.
+- [x] Mediator normalizes thrown handler failures into structured `AppError`s.
+- [x] Handler registration centralized in `src/app/MediatorSetup.ts`.
+- [x] Plugin bridge connects React iframe UI to the Figma sandbox.
+- [x] Plugin bridge serializes safe redacted error envelopes instead of raw stack traces or provider responses.
+- [x] TanStack Query provider is owned by the app composition root and stays in the UI layer.
+- [x] TanStack Query query/mutation failures flow through the shared app error event and live-region presenter.
+- [x] Slice UI layers expose TanStack Query option factories for bridge-backed reads.
+- [x] Visual QA and Implementation Intake use TanStack Query for bridge-backed reads/mutations with sanitized query keys.
+- [x] Settings uses TanStack Form for component-map editing, TanStack Table for diagnostics capability matrices, and TanStack Pacer for debounced edit settling.
+- [x] Task Management uses TanStack Virtual for long local outbox/audit lists without moving behavior out of the UI layer.
+- [x] App shell exposes a shared background-activity status for pending Query reads and writes.
+- [x] App shell productizes the user workflow around a default Handoff Home, current-selection empty state, guided Connect -> Link Task -> Prepare Handoff -> Map -> Visual QA -> Sync stepper, contextual next action, pending sync drawer, and resize presets.
+- [x] React app shell imports slice UI panels directly so Infrastructure experiments do not inflate the UI bundle.
+- [x] Figma sandbox owns canvas reads, client storage, plugin data, exports, and codegen callbacks.
+- [x] Core `AppError` contract centralizes code, message, severity, slice, operation, provider, correlation ID, serialization, and redaction.
+- [x] React app shell has an error boundary for render failures.
+- [x] Effect architecture standard documented in `docs/effect-architecture.md`.
+- [x] Effect is guarded from Domain, UI, and PublicAPI layers while remaining available to Application and Infrastructure.
+- [x] Effect transport is used by all currently implemented network-backed task-management adapters; non-network Infrastructure remains simple.
+- [x] Ardalis-style architecture critique converted into governed TDD refactor todos in `docs/ardalis-architecture-refactor-todos.md`.
+
+## Clean Architecture Responsibilities
+
+- [x] Domain layers contain entities, value objects, enums, and ports.
+- [x] DDD value objects/factories guard high-risk invariants for tracked item IDs, branch names, staging URLs, component maps, and generic provider profiles.
+- [x] Application layers contain use cases and mediator handlers.
+- [x] Application handlers may expose Effect workflows for orchestration while keeping mediator-facing handlers Promise-friendly.
+- [x] Infrastructure layers contain concrete Figma, Azure DevOps, Jira, storage, HTTP, and codegen implementations.
+- [x] UI layers contain React components that dispatch commands/queries.
+- [x] PublicAPI layers expose only Commands, Queries, Events, and return contracts.
+- [x] Application code depends on Domain ports instead of concrete adapters.
+- [x] Infrastructure implements Domain ports.
+- [x] Source-control resolution is an explicit required port on the tracker connection resolver.
+- [x] Add stricter lint/import rules in addition to the current architecture test.
+
+## Enterprise Pilot Readiness
+
+- [x] Position the current product as an enterprise design-dev handoff pilot, not broad public SaaS.
+- [x] Document that the current product is backend-free and uses Figma `clientStorage` for local credential/settings persistence.
+- [x] Document least-privilege token guidance and shared-machine credential clearing.
+- [x] Document that enterprise/self-managed provider hosts are configured in Settings but Figma `networkAccess.allowedDomains` is static after import.
+- [x] Settings UI provides examples for GitHub Enterprise Server and GitLab Self-Managed base URLs and repositories.
+- [x] Settings UI examples are backed by shared setup metadata for all cataloged providers.
+- [x] Settings UI includes a step-by-step setup wizard for choosing providers, adding credentials, running diagnostics, and saving settings.
+- [x] Settings UI exposes issue tracker, source-control, and documentation provider selectors as first-class configuration.
+- [x] Settings UI default codegen framework options mirror the full shared code-generation target catalog.
+- [x] Settings UI can run provider setup diagnostics for issue tracker, source-control, and documentation targets, including token, base URL, manifest-domain, repository, implemented-capability, and runtime-permission status.
+- [x] Settings UI can switch diagnostics between issue tracker, source control, and documentation targets.
+- [x] Settings UI renders diagnostics capability status as a readable capability matrix.
+- [x] Every cataloged provider has provider-specific diagnostic guidance with plugin checks, expected token/scope hints, and backend-assisted diagnostic notes.
+- [x] Runtime permission probing is modeled as a Domain port so provider-specific token-scope checks can be added without changing the UI or mediator contract.
+- [x] Live non-mutating permission probes are implemented for Azure DevOps Cloud/Server, GitHub/GitHub Enterprise, Jira Cloud/Data Center, and Linear.
+- [x] Providers without deep plugin probes return explicit provider-specific or backend-assisted diagnostic guidance instead of silently reporting unknown.
+- [x] Manual Figma runtime checklist includes enterprise host validation for GitHub Enterprise Server and GitLab Self-Managed.
+- [x] Manual Figma runtime checklist separates automated preflight evidence from real Figma Desktop import evidence.
+- [x] Decide pilot manifest strategy: default to customer-specific manifests with explicit enterprise domains for external pilots; broad/wildcard domains are limited to controlled internal pilots.
+- [ ] Complete manual Figma import/runtime validation before calling an enterprise pilot ready.
+- [x] Add backend/OAuth/SSO/token-custody plan before positioning as mature enterprise SaaS.
+- [x] Add tenant/audit/webhook/background-sync plan before multi-customer production rollout.
+
+## Backend-Free Resilience Goals
+
+- [x] Local resilient outbox for comments, design-spec pushes, and handoff-status pushes using `clientStorage`, redacted payload summaries, idempotency keys, and explicit user replay.
+- [x] Stale-while-revalidate provider cache for task, sprint coverage, and source-control data while the plugin is open.
+- [x] Provider health diagnostics and degraded capability badge read models for auth/scope failures, manifest-domain blockers, rate limits, content/schema drift, and provider outages.
+- [x] Explicit retry/replay UI for failed writes with inspect, retry, and discard actions.
+- [x] Copy-safe-diagnostics action for failed local writes.
+- [x] Local/file-scoped audit timeline for user actions such as link, comment, spec push, status push, QA mismatch, retry, and discard, with bounded `clientStorage`, PublicAPI query/command contracts, mediator events, Task panel UI, and copy-safe diagnostics.
+- [x] Reactive UI updates through mediator events and TanStack Query invalidation are represented by query invalidation helpers, UI mutation invalidation, and event-driven query-key tests.
+- [x] Better offline-ish fallback for last-known task/source-control data when providers are unreachable.
+- [x] Visible stale state and provider-unreachable messaging for task, sprint coverage, and source-control data.
+- [x] Document-scoped handoff history on Figma nodes through bounded plugin data, within size, privacy, and secret-redaction limits.
+- [x] "Open plugin to sync" workflow messaging for queued write replay and stale provider data.
+- [x] Figma plugin constraints are documented: plugin code runs for interactive current-file workflows, provider network access is `networkAccess.allowedDomains` gated, and `figma.clientStorage` is local user-machine storage rather than shared tenant storage.
+
+## SOLID And TDD
+
+- [x] SRP reflected through small handlers, adapters, repositories, compilers, and UI panels.
+- [x] OCP reflected through tracker provider ports and codegen compiler factory.
+- [x] LSP reflected through mock, ADO Cloud, ADO Server, Jira Cloud, and Jira Data Center provider interfaces.
+- [x] ISP reflected through granular PublicAPI commands/queries/events.
+- [x] DIP reflected through Domain ports and Infrastructure implementations.
+- [x] Core mediator tests.
+- [x] Core AppError normalization, redaction, serialization, mediator-boundary, and plugin-bridge tests.
+- [x] Deterministic fuzz and chaos tests for redaction, plugin bridge envelopes, cache corruption, settings JSON, provider profiles, sanitizer, DesignAst, and visual-diff invariants.
+- [x] Mutation testing dry run validates scoped Stryker/Vitest wiring for high-signal Domain/Core boundary code.
+- [x] Settings slice tests.
+- [x] Settings connection-diagnostics tests cover local setup failures, manifest-domain checks, implemented versus permitted capabilities, provider diagnostic profiles, runtime permission probes, and probe short-circuiting while blocking setup errors remain.
+- [x] Settings provider-permission probe tests cover GitHub/GitHub Enterprise repository permissions, Jira `mypermissions`, ADO project/repository read probes, Linear GraphQL viewer probes, and provider auth-failure diagnostics.
+- [x] Task slice tests.
+- [x] Code generation tests.
+- [x] Visual QA tests.
+- [x] UI smoke tests.
+- [x] UI error-boundary and shared async-error live-region tests.
+- [x] UI query-cache test verifies shared settings reads are deduplicated.
+- [x] UI query-option factory tests verify bridge-backed read contracts stay centralized in slice UI layers.
+- [x] UI async-activity tests verify pending TanStack Query reads/writes are announced and cleared.
+- [x] UI HCI tests for accessible workflow tabs, progressive disclosure, status badges, live-region errors, and Figma theme-token CSS.
+- [x] Designer/HCI knowledge base captures Figma plugin constraints, W3C accessibility guidance, HCI principles, product-writing rules, responsiveness, visual hierarchy, forms/settings, data visualization, trust/privacy/security UX, ethical design, perceived performance, research validation, design-system governance, and FigOps vocabulary decisions.
+- [x] Designer/HCI knowledge base treats accessibility as testable perceivable, operable, understandable, robust, cognitive, motion/sensory, and localization dimensions.
+- [x] Designer/HCI knowledge base treats responsiveness as both plugin-panel responsiveness and handoff responsive-design intent.
+- [x] Designer/HCI knowledge base includes common platform vocabulary grounded in Figma terms and shared issue-tracker/source-control terms, with provider-specific language shown only where it clarifies context.
+- [x] Designer/HCI governance maps every major knowledge-base dimension to concrete repo evidence so the knowledge base stays operational.
+- [x] Designer/HCI implementation pass covers compact plugin responsiveness, structured connection diagnostics, named capability tables, and recoverable setup issue feedback.
+- [x] Designer/HCI implementation pass keeps advanced provider diagnostics progressively disclosed, successful setup checks explicit, and capability states represented as text badges instead of color-only table values.
+- [x] Designer/HCI implementation pass adds semantic readiness and sprint coverage progress values, reduced-motion CSS, and live QA baseline decision status.
+- [x] UI automated accessibility test with axe.
+- [x] UI semantic visual-state regression test for shell, tabs, active panel classes, and compact controls.
+- [x] UI workflow-shell tests cover Handoff Home, guided workflow navigation, progressive disclosure, sticky action footer, sync center retry/discard actions, resize presets, and relaunch context messaging.
+- [x] UI async-action guard tests prevent duplicate plugin/provider requests while codegen, implementation intake, Visual QA, and task-linking actions are pending.
+- [x] Browser E2E test loads the real UI bundle, drives the setup wizard, runs connection diagnostics through the bridge protocol, and switches workflow tabs.
+- [x] p50/p95/p99 performance smoke tests for Domain, Application, Infrastructure, PublicAPI, and Core layers.
+- [x] Domain performance tests for visual diffing, rich-text sanitization, Figma snapshot/token extraction, and codegen mapping.
+- [x] Application performance tests for codegen orchestration and task-handler N+1 call-count guards.
+- [x] Infrastructure performance tests for cache hits, TTL boundaries, ADO fetch shaping, Jira pagination, and Figma `clientStorage` serialization.
+- [x] PublicAPI performance/contract tests for command/query serialization.
+- [x] Core performance tests for mediator dispatch, plugin bridge handling, and storage/cache wrappers.
+- [x] Core resilience tests for malformed plugin bridge messages and unreadable local cache entries.
+- [x] Effect tests cover Application workflow exposure with Promise boundary conversion, REST and GraphQL schema decoding, malformed DTO errors across all currently implemented network-backed task-management adapters, GraphQL envelope errors, success-only provider writes, transient retries, timeout mapping, redaction, provider contracts, and p50/p95/p99 overhead.
+- [x] Workflow performance diagnostics for plugin boot settings read model, task panel development-feed merge, large-selection snippet generation, implementation intake comparison, and Visual QA snapshot comparison.
+- [x] Ranked performance report writes p50/p95/p99/max latency, budget status, and notes to Markdown/JSON under `reports/performance/`.
+- [x] Hot-path performance diagnostics for implementation matching, DOM/framework source parsing, large component-map codegen, Figma canvas dev-resource fan-out, Visual QA overlay encoding, expanded provider pagination, task read-model merges, settings parse/stringify, rich acceptance-criteria rendering, and Git-style source-control feed shaping.
+- [x] Broad hot-path scenarios are decomposed where useful, including rich-text parse versus render and per-target large codegen timings.
+- [x] Codegen component-map and DesignAst lookups are indexed per request to avoid repeated large-map/tree scans.
+- [x] DesignAst component-map lookups are indexed during AST construction after p95 diagnostics exposed repeated scans.
+- [x] Long acceptance criteria progressively render with an accessible show-all action to reduce initial UI render cost.
+- [x] React Doctor advisory scan added for React accessibility, security, performance, and maintainability issues.
+- [x] Architecture boundary test.
+- [x] dependency-cruiser architecture/dependency scan.
+- [x] Knip unused-code/dependency scan.
+- [x] ESLint static analysis.
+- [x] Optional OSV advisory scan wrapper.
+- [x] Vitest V8 coverage reporting with baseline thresholds.
+- [x] Tail-latency guidance documented: p95 for common slow paths, p99 for rare outliers.
+- [x] Next quality-jump roadmap documented for Figma-to-AST, implementation intake, and provider adapter rollout.
+- [x] Competitive feature envelope model and docs compare FigOps against token, codegen, Dev Mode, Storybook/visual-QA, documentation/status, production-component, and site-builder adjacent products while preserving FigOps-native handoff differentiators.
+- [x] Competitive feature envelope tests keep every modeled competitor and FigOps-native capability classified, stage-gated, and documented.
+- [x] Competitive feature envelope productizes the remaining backend-free domain contracts: token remapping, living token documentation, multi-screen import envelope, design-change/version compare, Storybook live preview, and design-system release docs.
+- [x] Competitive feature envelope availability categories distinguish planned plugin-local, domain-implemented, plugin-productized, backend/companion, and out-of-scope capabilities.
+- [x] Provider rollout harness tracks cataloged capability gaps and now asserts zero remaining provider activation todos.
+- [x] Provider rollout docs define fixture requirements, activation flow, and verification tiers.
+- [x] Backend-free deep-native integration strategy documented in `docs/deep-native-without-backend.md`.
+- [x] Backend-enabled deep-native todo harness documents future backend-only capability tests for every cataloged provider across OAuth custody, background sync, shared tenant cache, audit trail, tenant policy, backend observability, webhooks/service hooks, scheduled connection health, shared diagnostics, permission/scope auditing, and safe write probes.
+- [x] Backend-enabled deep-native harness explicitly asserts backend-assisted diagnostics coverage for shared diagnostics, permission/scope auditing, safe write probes, scheduled health, and backend observability.
+- [x] Backend-enabled deep-native strategy documented in `docs/deep-native-with-backend.md`.
+- [x] Provider contract fixture tests exercise actual adapter URL/header shape and DTO-to-domain mapping.
+- [x] Provider sample-profile tests require official sample endpoints or docs-derived sample request shapes before future fixture/live-test expansion.
+- [x] Provider drift tests simulate moved docs, missing docs, auth failures, rate limits, server errors, malformed payloads, skipped non-public canaries, network failures, and redacted alert-ready reports.
+- [x] Shared provider HTTP/GraphQL transport helpers added with provider-aware HTTP and GraphQL errors.
+- [x] Representative GraphQL and REST adapters refactored onto shared transport under TDD.
+- [x] Experimental Effect-backed REST/JSON and GraphQL provider transports added behind existing Promise-returning ports.
+- [x] Effect provider transport also exposes a `Context.Tag`/`Layer` service for new Effect-native workflows.
+- [x] Settings diagnostics handler exposes an Application-layer Effect workflow behind the existing Promise-returning handler.
+- [x] Backend-only Effect ecosystem todo harness tracks future `@effect/opentelemetry`, `@effect/platform`, `@effect/sql`, durable workflow, cache/batching, and secret-config adoption without adding those packages to the plugin bundle.
+- [x] All currently implemented live task/source-control/documentation adapters use the Effect-backed provider transport under TDD where network-backed.
+- [x] Task write capability ports split into comment, handoff-status, and design-spec writers to avoid forcing partial providers into unsupported methods.
+- [x] Deep-native native field discovery port and CQRS query added for provider-specific field/status metadata without coupling consumers to Infrastructure.
+- [x] ADO/Jira deep-native field discovery tests cover provider DTO fixtures, adapter mapping, and application registry routing.
+- [x] Backend-free native field discovery tests now cover source-hosted, task-tool/lightweight, product-planning, grid/workspace, YouTrack/Zenhub, ADO, and Jira provider families.
+- [x] Shared native-field mapping fallback helper moved into the Task Management Domain layer after repeated adapter-local mapping logic appeared.
+- [x] Expand tests so every feature has Domain, Application, Infrastructure, UI, and PublicAPI coverage, not only representative coverage.
+- [x] Keep future development governed by red, green, refactor.
+- [x] Continue extracting shared-kernel utilities only after equivalent logic appears 3-4 times and add tests for each extraction.
+
+## Slice 1: Settings Management
+
+- [x] Secure token storage abstraction via `IStorageProvider`.
+- [x] Figma `clientStorage` implementation.
+- [x] In-memory storage implementation for tests.
+- [x] Namespaced Figma `clientStorage` cache for backend-free persistence.
+- [x] ADO Cloud provider profile fields.
+- [x] ADO Server provider profile fields.
+- [x] Jira Cloud provider profile fields.
+- [x] Jira Data Center provider profile fields.
+- [x] Hybrid issue-tracker/source-control settings model.
+- [x] Expanded provider catalog for GitHub, GitLab, Bitbucket, monday.com, Linear, Asana, Trello, ClickUp, Notion, Wrike, Basecamp, Zenhub, Shortcut, Height, YouTrack, Productboard, Aha!, ServiceNow, Jira Align, Rally, Targetprocess, Microsoft Planner/Project, Airtable, Smartsheet, and Coda.
+- [x] Generic credential profiles for cataloged providers without bespoke credential forms.
+- [x] Credential clearing command.
+- [x] Credential/settings validation query.
+- [x] Component dictionary map storage.
+- [x] Component dictionary map validation.
+- [x] Default codegen framework setting.
+- [x] Default codegen framework selector uses the shared codegen target catalog so Settings and Code Generation stay in sync.
+- [x] Documentation provider setting for Confluence, Notion, and Coda.
+- [x] Field mappings for acceptance criteria, handoff status, and design spec fields.
+- [x] Provider-specific credential fields are progressively disclosed in the UI.
+- [x] Step-by-step setup wizard surfaces provider setup progress without hiding the underlying settings form.
+- [x] Enterprise/self-managed source-control settings show base URL/repository examples and explain the static Figma manifest domain requirement.
+- [x] Connection diagnostics query and Settings UI panel report missing tokens, invalid/missing base URLs, missing static manifest domains, missing repository/project identifiers, and capability/permission status.
+- [x] Connection diagnostics validate GitHub/GitHub Enterprise `owner/repo` and Bitbucket `project/repository` identifier formats before live probes run.
+- [x] Connection diagnostics skip runtime provider probes while blocking local setup errors remain.
+- [x] Connection diagnostics include runtime provider-probe checks such as rejected tokens/scopes and unreachable provider APIs.
+- [x] Connection diagnostics include provider-specific plugin check guidance, token/scope hints, and backend-assisted diagnostic notes for every cataloged platform.
+- [x] Add stronger UX for credential safety, least-privilege scopes, and secret-storage caveats.
+- [x] Add OAuth/auth-provider adapter for enterprise-ready token handling.
+
+## Slice 2: Task Management
+
+- [x] Canvas Ticket Linking.
+- [x] Sprint Coverage Dashboard.
+- [x] Acceptance Criteria Viewer.
+- [x] Direct Commenting command and write port.
+- [x] Direct Commenting uses its own writer capability port instead of a monolithic task writer.
+- [x] PR Tracking model and ADO artifact-link parsing scaffold.
+- [x] Handoff Status Push command and write port.
+- [x] Spec/Design Token Push command and write port.
+- [x] Handoff status and design-spec pushes use separate writer capability ports.
+- [x] Canvas Status Syncing command.
+- [x] Commit Message Feed UI section.
+- [x] Branch Linking command and source-control port.
+- [x] ADO Cloud live-read adapter for work item reads and WIQL sprint coverage.
+- [x] ADO Server live-read adapter for work item reads and WIQL sprint coverage.
+- [x] Jira Cloud live-read adapter for issue reads and JQL sprint coverage.
+- [x] Jira Data Center live-read adapter for issue reads and JQL sprint coverage.
+- [x] Jira sprint coverage paginates search results instead of assuming the first page is complete.
+- [x] Mock writer is the default controlled-pilot write path while live writes stay behind a release flag.
+- [x] Live writer adapters exist behind the `liveWrites` release flag.
+- [x] Rich-text acceptance criteria sanitization.
+- [x] Long acceptance criteria are progressively rendered instead of mounting every block on first paint.
+- [x] Fetch real ADO Cloud and ADO Server comments into `TrackedItem.comments`.
+- [x] Fetch real Jira comments into `TrackedItem.comments`.
+- [x] Local TTL cache for task reads and sprint coverage via `figma.clientStorage`.
+- [x] Enrich ADO Cloud and ADO Server PR statuses through ADO Git APIs instead of artifact-link parsing only.
+- [x] Fetch real ADO Cloud and ADO Server commit feed and branch metadata.
+- [x] PR and handoff states render as recognizable UI status badges.
+- [x] Application layer can merge a separately configured source-control feed into an issue-tracker item for hybrid configurations.
+- [x] Application layer avoids redundant development-feed calls when issue tracking and source control use the same ADO provider.
+- [x] GitHub source-control adapter for PR, commit, branch, and branch-link metadata.
+- [x] GitHub source-control adapter uses the experimental Effect-backed schema decode path.
+- [x] GitHub Enterprise Cloud/Server source-control support through the same adapter with configurable API base URL.
+- [x] GitHub Issues adapter for issue reads, comments, label-based coverage, and comment writes.
+- [x] GitHub/GitHub Enterprise native field discovery for labels, milestones, issue body, and workflow states.
+- [x] GitLab.com source-control adapter for merge request, commit, branch, and branch-link metadata.
+- [x] GitLab Self-Managed source-control support through the same adapter with configurable API base URL.
+- [x] GitLab Issues adapter for issue reads, notes/comments, iteration-based coverage, and note writes.
+- [x] GitLab.com/Self-Managed native field discovery for labels, milestones, issue description, and workflow states.
+- [x] Bitbucket Cloud source-control adapter for PR, commit, branch, and branch-link metadata.
+- [x] Bitbucket Cloud Issues adapter for issue reads, comments, milestone-based coverage, and comment writes.
+- [x] Bitbucket Cloud native field discovery for components, milestones, versions, fixed issue states, and built-in issue fields.
+- [x] Bitbucket Data Center source-control support through the same adapter with configurable base URL.
+- [x] Linear issue-tracker adapter for issue reads, comments, sprint coverage by cycle name, and comment writes.
+- [x] Linear issue-tracker adapter uses the experimental Effect-backed GraphQL schema decode path.
+- [x] Linear native field discovery for workflow states, cycles, labels, and label groups.
+- [x] Asana issue-tracker adapter for task reads, stories/comments, project-section sprint coverage, and comment writes.
+- [x] Asana native field discovery for project custom fields and sections.
+- [x] monday.com and monday dev issue-tracker adapter for item reads, updates/comments, group-based coverage, and update writes.
+- [x] monday.com/monday dev native field discovery for board columns, status labels, and groups.
+- [x] Trello issue-tracker adapter for card reads, comment actions, list coverage, and comment writes.
+- [x] Trello native field discovery for custom fields, labels, and lists.
+- [x] ClickUp issue-tracker adapter for task reads, task comments, list coverage, and comment writes.
+- [x] ClickUp native field discovery for list custom fields and statuses.
+- [x] Zenhub issue-tracker reader adapter for GraphQL issue reads and workspace sprint coverage.
+- [x] Zenhub native field discovery for pipelines and issue types through GraphQL metadata.
+- [x] Zenhub is intentionally read-only until an official comment mutation is verified.
+- [x] YouTrack Cloud and YouTrack Server issue-tracker adapter for issue reads, comments, search-based coverage, and comment writes.
+- [x] YouTrack Cloud/Server native field discovery for project/global custom fields, allowed values, and state workflows.
+- [x] Add live HTTP adapters for all remaining cataloged issue-tracker providers beyond ADO/Jira/GitHub/GitLab/Bitbucket Cloud/Linear/Asana/monday/Trello/ClickUp/Zenhub/YouTrack task tracking and ADO/GitHub/GitLab/Bitbucket source control.
+- [x] Notion and Coda workspace/document issue trackers for page/row reads and sprint coverage.
+- [x] Notion and Coda native field discovery for data-source/table properties, status/select values, and workflow-like states.
+- [x] Notion comment writes.
+- [x] Wrike issue-tracker reader for task reads and folder/project coverage.
+- [x] Wrike native field discovery for custom fields and built-in task states.
+- [x] Basecamp, Shortcut, and Height lightweight-project adapters for issue reads, sprint/list coverage, and comment writes.
+- [x] Basecamp, Shortcut, and Height native field discovery for plugin-safe task/list/workflow metadata, with Basecamp and Height intentionally partial where no richer metadata API is safely exposed.
+- [x] Productboard, Aha! Roadmaps, ServiceNow Agile, Jira Align, Rally, and Targetprocess product-planning adapters for issue reads and coverage.
+- [x] Productboard, Aha! Roadmaps, ServiceNow Agile, Jira Align, Rally, and Targetprocess native field discovery for custom fields, option values, and workflow/status metadata where available.
+- [x] Microsoft Planner and Microsoft Project grid/work-management adapters for issue reads and coverage.
+- [x] Microsoft Planner and Microsoft Project native field discovery for buckets/task fields and Dataverse attributes/options.
+- [x] Airtable and Smartsheet grid/work-management adapters for issue reads, coverage, and comment writes.
+- [x] Airtable and Smartsheet native field discovery for table/sheet schema, select/picklist values, and workflow-like states.
+- [x] Confluence, Notion, and Coda documentation publishing adapters.
+- [x] Documentation provider registry for Confluence, Notion, and Coda.
+- [x] Add fixture/spec coverage for all remaining cataloged provider adapter gaps before activating their live tests.
+- [x] Use adapter rollout recipe for Bitbucket, Linear, and Asana: write provider fixture tests, implement adapter, register implementation, then flip `implementedCapabilities`.
+- [x] Add Bitbucket source-control adapter after GitLab.
+- [x] Add Linear issue-tracker adapter as the first non-ADO/Jira task adapter.
+- [x] Add Asana issue-tracker adapter after Linear.
+- [x] Add monday.com/monday dev, Trello, and ClickUp task-tools-core adapters as the next provider rollout batch.
+- [x] Add Zenhub and YouTrack adapters through the provider rollout recipe using official API documentation.
+- [ ] Add Jira development metadata support where available through app/OAuth-style integration.
+- [x] Make canvas status syncing visible on-canvas beyond plugin-data persistence.
+- [x] Add full live-write acceptance tests before enabling live writes by default.
+
+## Slice 3: Code Generation
+
+- [x] Offline Syntax Translation.
+- [x] Dev Mode Snippet Output.
+- [x] Compiler factory.
+- [x] Plain Razor compiler.
+- [x] MudBlazor compiler.
+- [x] Radzen compiler.
+- [x] React JSX compiler.
+- [x] Vue SFC compiler.
+- [x] Angular compiler.
+- [x] Web Components / Lit compiler.
+- [x] Svelte compiler.
+- [x] React Native compiler.
+- [x] Flutter compiler.
+- [x] .NET MAUI compiler.
+- [x] Ionic compiler.
+- [x] Solid JSX compiler.
+- [x] Qwik compiler.
+- [x] Astro compiler.
+- [x] Tailwind HTML compiler.
+- [x] HTML/CSS compiler.
+- [x] Storybook CSF output.
+- [x] Style Dictionary token output.
+- [x] Component Map schema output.
+- [x] Component dictionary map takes precedence over heuristics.
+- [x] Add a publish-review workflow for generated snippets, token artifacts, design specs, comments, and documentation with summary, diff, raw payload, target provider, branch/PR context, and commit-style note.
+- [x] Add UI-library compiler targets for MUI, Ant Design, and shadcn/Radix behind the existing compiler factory.
+- [x] Add styling-mode compiler targets or artifact notes for CSS Modules, Sass/SCSS, Styled Components, and email-safe HTML where they fit the snippet model.
+- [x] Add generated artifact bundles that package snippets, token JSON, component-map schema, handoff metadata, docs, and source-control target information.
+- [x] Add team code-generation profiles for framework, library, import style, accessibility, and token naming rules.
+- [x] Add Code Connect-like component contract generation backed by component-map metadata.
+- [x] Add token delivery-profile manifests for token JSON, Style Dictionary hints, docs targets, and source-control targets.
+- [x] Figma selection snapshot provider.
+- [x] In-memory selection provider for tests.
+- [x] Dev Mode codegen callback wired in `src/app/plugin.ts`.
+- [x] Add richer layout translation for spacing, stacks, variants, and component props.
+- [x] Add imports/output-file metadata for generated snippets.
+- [x] Add deeper tests for real Figma node snapshots.
+- [x] Add neutral `DesignAst` domain model for layout, components, tokens, text, and auto-layout metadata.
+- [x] Build `FigmaSelectionSnapshotAstAdapter` and `BuildDesignAstUseCase` so normalized design models are available through Application/Infrastructure ports.
+- [x] Pass `DesignAst` into compiler requests from the code-generation handler.
+- [x] Route shared layout-direction translation through `DesignAst` for the current compiler families.
+- [x] Add AST warnings for unmapped components, missing tokens, ambiguous layouts, and unsupported variants.
+- [x] Capture Figma component properties as serializable snapshot metadata.
+- [x] Capture Figma constraints and resizing metadata as serializable snapshot metadata.
+- [x] Capture component props, variants, and interaction states in `DesignAst`.
+- [x] Capture constraints and resizing metadata in `DesignAst`.
+- [x] Capture Figma grid auto-layout mode from newer plugin typings as a first-class `DesignAst` layout direction.
+- [x] Route component props, variants, and token values through the AST model instead of duplicating snapshot heuristics.
+- [x] Route constraints/resizing metadata through the AST model for React JSX, Razor/MudBlazor/Radzen, and Tailwind HTML output.
+- [x] Add p50/p95/p99 performance budgets for large snapshot AST construction.
+- [x] Add indexed lookup guard so large component maps are not scanned once per selected node.
+
+## Future Slice: Implementation Intake
+
+- [x] Add `implementation-intake` module with Domain, Application, Infrastructure, UI, and PublicAPI layers.
+- [x] Add neutral `ImplementationAst` model for implemented components and props.
+- [x] Add comparison domain logic that produces stable `ImplementationDifference` IDs.
+- [x] Add parser adapter for JSX/Razor-like component tags.
+- [x] Add Storybook CSF parser for `args` and `render` component fixtures.
+- [x] Add Razor parser for enum-like props, boolean string props, and child text.
+- [x] Add DOM snapshot parser for exported HTML with `data-component`, attributes, classes, boolean attributes, and text.
+- [x] Add React, Vue, Svelte, and Angular framework source parsers behind the same `ImplementationParser` port.
+- [x] Add parser registry so comparison routes by `sourceKind`.
+- [x] Add `CompareImplementationQuery`.
+- [x] Add `ApproveDesignUpdateCommand`.
+- [x] Add UI comparison panel with source-type selection and designer approve/keep controls.
+- [x] Ensure implementation intake emits intents and reviewable actions instead of destructive automatic canvas updates.
+- [x] Extend `ImplementationAst` to capture implemented tokens, layout, and states.
+- [x] Add comparison support for token, layout direction, spacing, resizing, and state differences.
+- [x] Extend DOM snapshot parser for `data-token-*`, `data-layout-*`, `data-resizing-*`, and `data-state-*` metadata.
+- [ ] Add deeper parser support for complex Storybook composition, Razor expressions, DOM hierarchy/layout, and full framework AST traversal.
+- [x] Add grouped difference UI by component and severity.
+- [x] Add a component-map workbench with suggested matches, confidence, manual overrides, and maintenance diagnostics.
+- [x] Add component playground/variant details that compare Figma variants, implementation props, and generated examples.
+- [x] Add Storybook story/args links to component-map entries for implementation preview and variant comparison.
+- [x] Add breakpoint/frame grouping so mobile, tablet, desktop, and wide frames can be compared as one responsive handoff package.
+
+## Slice 4: Visual QA
+
+- [x] Live Staging Iframe UI.
+- [x] Ghost Overlay / Visual Diff shell.
+- [x] Overlay opacity controls.
+- [x] Figma selection PNG export for ghost overlay.
+- [x] Mismatch logging event.
+- [x] Task Management listener can convert logged mismatch events into comments when an item ID is present.
+- [x] Add drag positioning controls for the ghost overlay in the UI.
+- [x] Add iframe load-failure diagnostics and CSP guidance in-app.
+- [x] Add visual-diff comparison logic beyond manual ghost overlay comparison.
+- [x] Add local visual-baseline approval records with viewport, theme, ignored-region, and handoff-history context.
+
+## Platform Capabilities And Gaps
+
+- [x] Figma plugin data used for linked task metadata.
+- [x] Figma relaunch data set for linked nodes.
+- [x] Figma manifest declares plugin parameter input for work-item quick actions and the Sync FigOps relaunch button.
+- [x] Figma runtime handles parameter suggestions, relaunch context events, and plugin panel resize commands at the sandbox boundary.
+- [x] Figma Dev Mode codegen supported.
+- [x] Figma Dev Resources linking for ADO/Jira/branch/staging URLs.
+- [x] Figma plugin UI uses `themeColors: true` and Figma CSS variables for theme-compatible colors.
+- [x] Provider capability catalog distinguishes issue tracking, source control, and documentation roles.
+- [x] Provider catalog exposes current integration depth and backend-free deep-native gap metadata.
+- [ ] Optional Figma comment bridge for QA mismatch comments.
+- [x] Figma variables and bound-variable extraction for real design-token push.
+- [x] Add selected-node and deep-child token inspector read model with searchable-ready token references, fallback values, implementation mismatches, and copyable diagnostics.
+- [x] Add reviewed token-remap intent workflow before attempting any Figma variable/style rewrite.
+- [x] Add local token-set and theme/mode coverage summaries derived from selected frames, token prefixes, and handoff scope.
+- [x] Add living handoff/token documentation generation through documentation adapters while the plugin is open.
+- [x] Add handoff lifecycle states such as draft, ready, changed, implemented, blocked, and needs review across canvas, docs, providers, and local history.
+- [x] Add design-system documentation payloads for component status, release summaries, changed links, token coverage, and implementation links.
+- [x] Add layer interaction/readiness tags for roles, states, actions, forms, links, screens, and flows.
+- [x] Add compare-against-last-handoff support for design, token, layout, and component-map changes.
+- [x] Add branch/PR targeting for reviewed token/spec/code artifacts where direct source-control provider APIs are safe.
+- [x] Figma version/audit snapshot support before pushing specs.
+- [x] Productize handoff preparation in the Code panel with token inspector swatches, readiness, token sets, theme coverage, component contracts, publish review, handoff package, and advanced delivery details.
+- [x] Productize Map with component-map suggestions, mapping confidence, Storybook story links, component playground rows, and responsive breakpoint package summary.
+- [x] Productize Visual QA baseline decisions with Accept/Reject baseline controls and local approval summary.
+- [x] Productize task handoff status controls for draft, ready, changed, implemented, blocked, and needs-review status pushes.
+- [x] Add plugin bridge validation for the new productized competitive-envelope messages and bounded payloads.
+- [x] Webhook/service-hook readiness through a backend for background sync is captured in the backend deep-native todo harness.
+- [x] Backend roadmap: managed remote token storage with OAuth custody, scheduled sync, shared tenant state, centralized audit, and provider webhooks.
+- [x] Backend or companion roadmap: repository code injection, hosted generated previews/playground, Code Connect CLI publishing, developer workflow extensions, production component source-of-truth, code-to-Figma component sync, CI visual regression, managed token delivery pipelines, and AI-assisted code personalization.
+- [x] Site-builder-style export is intentionally out of scope unless FigOps changes from handoff operating layer to full site/app-builder product.
+- [x] Current product explicitly avoids backend/DB dependencies; future DB/cache adapters remain isolated behind ports.
+
+## Verification
+
+- [x] Default behavioral test suite excludes timing-sensitive performance specs and passes with 829 active tests and 588 todo tests covering backend deep-native and intentionally deferred provider/documentation/backend-separation edge cases.
+- [x] Full verification runs the dedicated performance suite and Playwright suite separately; the expected local automated total is 836 active coverage-lane Vitest tests plus 4 Playwright E2E checks, with 588 todo tests.
+- [x] `pnpm test:performance` passes p50/p95/p99 smoke budgets.
+- [x] `pnpm test:performance` generates ranked workflow diagnostics for bottleneck analysis.
+- [x] `pnpm test:performance` generates ranked hot-path diagnostics for local bottleneck analysis.
+- [x] Runtime performance engineering runbook added for workflow-first measurement, p50/p95/p99/max interpretation, hotspot discovery, optimization order, profiler usage, and source-backed governance.
+- [x] `pnpm typecheck:diagnostics` tracks cold TypeScript compiler budgets and ranks source-complexity hotspots; `pnpm typecheck:diagnostics:all` localizes compiler cost across root, API, and contracts projects.
+- [x] `pnpm test:coverage` passes current thresholds: 72% lines, 71% statements, 64% functions, 58% branches.
+- [x] Latest measured coverage: 83.72% lines, 83.38% statements, 85.18% functions, 62.69% branches.
+- [x] `pnpm lint` passes.
+- [x] `pnpm lint:dependencies` passes.
+- [x] `pnpm analyze:knip` passes.
+- [x] `pnpm security:osv` runs the local OSV-Scanner CLI and reports no issues.
+- [x] `pnpm security:socket` passes the guarded wrapper path without consuming Socket scan quota when no token/enabled flag is present.
+- [x] `pnpm test:api` passes the backend API scaffold and shared-contract validation tests.
+- [x] `pnpm react:doctor` passes with score/telemetry disabled and reports 15 optional advisory warnings for follow-up triage.
+- [x] `pnpm build` passes.
+- [x] Typecheck passes through the TypeScript entrypoint.
+- [x] TypeScript extended diagnostics guard tracks file count, type count, type instantiations, memory, check time, and total time so large-file splits can be reversed or simplified if compiler cost regresses.
+- [x] `dist/manifest.json` is generated.
+- [x] `dist/plugin.js` is generated.
+- [x] `dist/ui.html` is generated.
+- [x] `pnpm figma:preflight` passes against the generated `dist` package and rejects localhost staging domains in release `allowedDomains`; local development servers belong in `devAllowedDomains`.
+- [x] Figma runtime manifest readiness test covers Design/Dev Mode, codegen, document access, and allowed network domains.
+- [x] Figma runtime smoke test imports the plugin sandbox entrypoint with fake `figma`, covering `showUI`, bridge response, and codegen callback registration.
+- [x] Figma import preflight fixture test covers importable packaged assets, unsafe wildcard domains, missing built files, and Vite dev-server/source-entry leakage.
+- [x] Playwright E2E test covers browser-rendered plugin UI boot and mocked bridge diagnostics flow.
+- [x] Plugin-side malicious-provider hardening covers shared URL trust policy, rich-text link filtering, Figma Dev Resource URL filtering, provider JSON content-type checks, oversized payload rejection, untrusted redirect diagnostics, and backend-only security boundary docs.
+- [x] Plugin bridge sandbox hardening validates UI-originated message types, dispatch modes, top-level fields, payload safety, bounded strings/arrays, prototype-pollution keys, trusted URLs, and oversized implementation-intake payloads before mediator handlers execute.
+- [x] OWASP coverage matrix maps OWASP Web Top 10 2025, OWASP API Security Top 10 2023, ASVS-style control groups, and legacy OWASP 2021 audit language to implemented, partial, backend-required, or not-applicable controls.
+- [x] OWASP hardening tests cover Figma manifest/network defaults, pnpm supply-chain policy, private-address/SSRF-style URL rejection, broad diagnostic redaction, unsafe provider content types, oversized provider payloads, GraphQL error redaction, and plugin bridge validation for local audit/outbox messages.
+- [x] Extended OWASP project inventory classifies currently and future-applicable OWASP Cheat Sheets, Client-Side Top 10, SCVS, Open Source Software Top 10, CI/CD Top 10, DSOVS, SAMM, Privacy Top 10, Infrastructure Top 10, Serverless Top 10, LLM Top 10, and MASVS.
+- [x] Client-side OWASP tests cover local-only plugin UI script loading, no dynamic code execution, no browser local/session/cookie storage in app/UI code, and no token-shaped secrets in production source.
+- [x] Manual Figma runtime verification checklist documented in `docs/manual-figma-runtime-verification.md`.
+- [ ] Manual Figma import of `dist/manifest.json`.
+- [ ] Manual settings save/load in Figma.
+- [ ] Manual ADO Cloud work item fetch with real credentials.
+- [ ] Manual ADO Server work item fetch with real credentials.
+- [ ] Manual Jira Cloud issue fetch with real credentials.
+- [ ] Manual Jira Data Center issue fetch with real credentials.
+- [ ] Manual canvas linking and status sync in Figma.
+- [ ] Manual Dev Mode snippet generation.
+- [ ] Manual Visual QA iframe/ghost overlay check against an embeddable staging URL.
+- [x] React Doctor advisory cleanup completed: `TaskPanel` reducer/section split, `SettingsPanel` section split, sanitized rich-text React rendering, sequential async cleanup, TanStack Query invalidation cleanup, and minor array-iteration performance cleanup.
+
+## Deep Native Provider Expansion
+
+- [x] Define backend-free deep-native target and gap model.
+- [x] Add backend-enabled deep-native todo tests for OAuth custody, background sync, shared tenant cache, audit trail, tenant policy, backend observability, provider integrity monitoring, webhooks/service hooks, scheduled connection health, shared diagnostics, permission/scope auditing, and safe write probes.
+- [x] ADO/Azure DevOps Server: native work-item field discovery and work-item state discovery through WIT REST APIs.
+- [ ] ADO/Azure DevOps Server: deepen process-specific status/spec field configuration, attachments, iterations, area paths, reviewers, checks, and deployment/release metadata.
+- [x] Jira Cloud/Data Center: native custom field discovery, create metadata enrichment, and issue transition-state discovery.
+- [ ] Jira Cloud/Data Center: deepen issue hierarchy, boards/sprints, components, versions, development metadata, attachments, and workflow transition support.
+- [x] GitHub/GitLab/Bitbucket Cloud/YouTrack: native labels, milestones/components, custom fields, and workflow/status field discovery.
+- [ ] GitHub/GitLab/Bitbucket/YouTrack: deepen native issue-source-control relationship mapping, reviewers/checks/deployments, and link/attachment semantics.
+- [x] Linear/Asana/monday/Trello/ClickUp/Wrike/Basecamp/Shortcut/Height: native boards/lists/cycles/sections, custom fields, and workflow/status field discovery where plugin-safe APIs expose them.
+- [ ] Linear/Asana/monday/Trello/ClickUp/Wrike/Basecamp/Shortcut/Height: deepen dependencies, attachments, activity semantics, and handoff publishing targets.
+- [x] Productboard/Aha/ServiceNow/Jira Align/Rally/Targetprocess: native custom field, option, and workflow/status field discovery.
+- [ ] Productboard/Aha/ServiceNow/Jira Align/Rally/Targetprocess: deepen product hierarchy, roadmap/release semantics, initiatives/features/stories, dependencies, and handoff publishing targets.
+- [x] Microsoft Planner/Project/Airtable/Smartsheet/Notion/Coda: native workspace/grid/document field discovery for buckets, Dataverse attributes, table/sheet schema, and status/select metadata.
+- [ ] Microsoft Planner/Project/Airtable/Smartsheet/Notion/Coda: deepen views/buckets/sheets/tables, comments/activity, document-linked handoff publishing, and richer workspace semantics.
+- [ ] Confluence/Notion/Coda docs: deepen page hierarchy, search, version/update strategy, attachments, backlinks, and design-spec publishing structure.
+- [x] Keep backend-required capabilities separate: webhooks/service hooks, background sync, shared cache, audit logs, enterprise OAuth/SSO token custody, tenant policy, shared diagnostics, permission/scope auditing, scheduled health, and safe write probes.
+- [x] Backend provider integrity monitoring todo harness: scheduled docs/API canaries, malicious-response anomaly alerts, tenant-visible escalation history, and alert delivery remain backend-only until ports are implemented.
+- [ ] Convert backend deep-native todo tests to active red tests only when a backend port/workstream is being implemented.
+
+## Completeness Assessment
+
+- [x] The discussed architecture is captured and represented in code.
+- [x] All four slices are present.
+- [x] All named product features are represented by UI, PublicAPI, ports, handlers, or adapters.
+- [x] TDD, SOLID, Clean Architecture, and pnpm supply-chain security are documented and partially enforced by tests/config.
+- [x] Completeness assessment recorded: the implementation is not production-complete yet; the largest remaining gaps are deeper provider hierarchy/write semantics, Jira development metadata, background sync, full OAuth flow, and manual Figma/provider verification.

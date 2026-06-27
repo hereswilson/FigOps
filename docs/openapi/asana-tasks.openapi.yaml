@@ -1,0 +1,321 @@
+openapi: 3.0.3
+info:
+  title: FigOps Asana Task Contract
+  version: 1.0.0
+paths:
+  /tasks/{task_gid}:
+    get:
+      operationId: getAsanaTask
+      parameters:
+        - $ref: "#/components/parameters/TaskGid"
+        - $ref: "#/components/parameters/OptFields"
+      responses:
+        "200":
+          description: Task envelope
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AsanaTaskEnvelopeDto"
+  /tasks/{task_gid}/stories:
+    get:
+      operationId: listAsanaTaskStories
+      parameters:
+        - $ref: "#/components/parameters/TaskGid"
+        - name: limit
+          in: query
+          schema:
+            type: string
+        - $ref: "#/components/parameters/OptFields"
+        - name: offset
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Story envelope
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AsanaStoryListEnvelopeDto"
+    post:
+      operationId: createAsanaTaskStory
+      parameters:
+        - $ref: "#/components/parameters/TaskGid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AsanaCreateStoryRequestDto"
+      responses:
+        "201":
+          description: Story created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AsanaStoryEnvelopeDto"
+  /projects/{project_gid}/tasks:
+    get:
+      operationId: listAsanaProjectTasks
+      parameters:
+        - $ref: "#/components/parameters/ProjectGid"
+        - name: completed_since
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: string
+        - $ref: "#/components/parameters/OptFields"
+        - name: offset
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Project tasks envelope
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AsanaProjectTaskListEnvelopeDto"
+  /projects/{project_gid}/custom_field_settings:
+    get:
+      operationId: listAsanaCustomFieldSettings
+      parameters:
+        - $ref: "#/components/parameters/ProjectGid"
+        - name: limit
+          in: query
+          schema:
+            type: string
+        - $ref: "#/components/parameters/OptFields"
+        - name: offset
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Custom field settings envelope
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AsanaCustomFieldSettingListEnvelopeDto"
+  /projects/{project_gid}/sections:
+    get:
+      operationId: listAsanaSections
+      parameters:
+        - $ref: "#/components/parameters/ProjectGid"
+        - name: limit
+          in: query
+          schema:
+            type: string
+        - $ref: "#/components/parameters/OptFields"
+        - name: offset
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Sections envelope
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AsanaSectionListEnvelopeDto"
+components:
+  parameters:
+    TaskGid:
+      name: task_gid
+      in: path
+      required: true
+      schema:
+        type: string
+    ProjectGid:
+      name: project_gid
+      in: path
+      required: true
+      schema:
+        type: string
+    OptFields:
+      name: opt_fields
+      in: query
+      schema:
+        type: string
+  schemas:
+    AsanaNextPageDto:
+      nullable: true
+      type: object
+      properties:
+        offset:
+          type: string
+    AsanaTaskMembershipDto:
+      type: object
+      properties:
+        project:
+          type: object
+          properties:
+            name:
+              type: string
+        section:
+          type: object
+          properties:
+            name:
+              type: string
+    AsanaTaskDto:
+      type: object
+      properties:
+        gid:
+          type: string
+        name:
+          type: string
+        notes:
+          type: string
+        html_notes:
+          type: string
+        completed:
+          type: boolean
+        permalink_url:
+          type: string
+        memberships:
+          type: array
+          items:
+            $ref: "#/components/schemas/AsanaTaskMembershipDto"
+    AsanaProjectTaskDto:
+      type: object
+      properties:
+        gid:
+          type: string
+        memberships:
+          type: array
+          items:
+            $ref: "#/components/schemas/AsanaTaskMembershipDto"
+    AsanaStoryDto:
+      type: object
+      properties:
+        gid:
+          type: string
+        type:
+          type: string
+        text:
+          type: string
+        html_text:
+          type: string
+        created_at:
+          type: string
+        created_by:
+          type: object
+          properties:
+            name:
+              type: string
+    AsanaEnumOptionDto:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        name:
+          type: string
+    AsanaCustomFieldDto:
+      type: object
+      properties:
+        enum_options:
+          type: array
+          items:
+            $ref: "#/components/schemas/AsanaEnumOptionDto"
+        gid:
+          type: string
+        id_prefix:
+          nullable: true
+          type: string
+        is_formula_field:
+          type: boolean
+        name:
+          type: string
+        resource_subtype:
+          type: string
+        type:
+          type: string
+    AsanaCustomFieldSettingDto:
+      type: object
+      properties:
+        custom_field:
+          $ref: "#/components/schemas/AsanaCustomFieldDto"
+        is_important:
+          type: boolean
+    AsanaSectionDto:
+      type: object
+      properties:
+        gid:
+          type: string
+        name:
+          type: string
+    AsanaTaskEnvelopeDto:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          $ref: "#/components/schemas/AsanaTaskDto"
+        next_page:
+          $ref: "#/components/schemas/AsanaNextPageDto"
+    AsanaProjectTaskListEnvelopeDto:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/AsanaProjectTaskDto"
+        next_page:
+          $ref: "#/components/schemas/AsanaNextPageDto"
+    AsanaStoryEnvelopeDto:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          $ref: "#/components/schemas/AsanaStoryDto"
+    AsanaStoryListEnvelopeDto:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/AsanaStoryDto"
+        next_page:
+          $ref: "#/components/schemas/AsanaNextPageDto"
+    AsanaCustomFieldSettingListEnvelopeDto:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/AsanaCustomFieldSettingDto"
+        next_page:
+          $ref: "#/components/schemas/AsanaNextPageDto"
+    AsanaSectionListEnvelopeDto:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/AsanaSectionDto"
+        next_page:
+          $ref: "#/components/schemas/AsanaNextPageDto"
+    AsanaCreateStoryRequestDto:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - text
+          properties:
+            text:
+              type: string

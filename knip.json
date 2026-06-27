@@ -1,0 +1,52 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": [
+        "src/app/index.tsx",
+        "src/app/plugin.ts",
+        "tests/**/*.test.ts",
+        "tests/**/*.test.tsx",
+        "scripts/*.mjs"
+      ],
+      "project": [
+        "src/**/*.{ts,tsx}",
+        "tests/**/*.{ts,tsx}",
+        "*.config.ts",
+        "*.config.mjs",
+        "scripts/**/*.mjs"
+      ]
+    },
+    "apps/api": {
+      "entry": ["src/index.ts"],
+      "project": ["src/**/*.ts"]
+    },
+    "packages/contracts": {
+      "project": ["src/**/*.ts"]
+    }
+  },
+  "ignoreIssues": {
+    "apps/api/src/**/*.ts": ["types"],
+    "src/app/plugin-bridge-validation/BridgeValidationShared.ts": ["exports"],
+    "src/app/workflows/**/*.ts": ["exports", "types"],
+    "src/generated/openapi/**": ["files", "exports", "types"],
+    "src/core/design/**/*.ts": ["types"],
+    "src/core/figma/SelectionSnapshot.ts": ["types"],
+    "src/core/http/FetchLike.ts": ["types"],
+    "src/core/implementation/**/*.ts": ["types"],
+    "src/core/platform/TrackerProviderKind.ts": ["types"],
+    "src/modules/code-generation/Domain/CompetitiveHandoffFeatures.ts": ["exports"],
+    "src/modules/**/Domain/**/*.ts": ["types"],
+    "src/modules/task-management/Infrastructure/**/*Provider*.ts": ["exports", "types"],
+    "src/modules/task-management/Infrastructure/*Connections.ts": ["exports"],
+    "src/modules/task-management/Infrastructure/*Mapping.ts": ["exports", "types"],
+    "src/modules/task-management/Infrastructure/*Requests.ts": ["exports"],
+    "src/modules/task-management/Infrastructure/*Schemas.ts": ["exports", "types"],
+    "src/modules/task-management/Infrastructure/*Types.ts": ["types"],
+    "src/modules/task-management/Infrastructure/*Utilities.ts": ["exports"],
+    "src/modules/**/PublicAPI/contracts.ts": ["types"],
+    "tests/performance/**/*.ts": ["exports", "types"]
+  },
+  "ignoreBinaries": ["cmd.exe", "winget"],
+  "ignoreDependencies": ["socket"]
+}

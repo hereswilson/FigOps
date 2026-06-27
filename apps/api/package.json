@@ -1,0 +1,14 @@
+{
+  "name": "@figops/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm dlx wrangler@4.98.0 dev",
+    "deploy": "pnpm dlx wrangler@4.98.0 deploy",
+    "typecheck": "tsc --project tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@figops/contracts": "workspace:*"
+  }
+}

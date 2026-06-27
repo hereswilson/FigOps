@@ -1,0 +1,255 @@
+openapi: 3.0.3
+info:
+  title: FigOps Azure DevOps Work Tracking Contract
+  version: 1.0.0
+paths:
+  /_apis/wit/fields:
+    get:
+      operationId: listAdoFields
+      parameters:
+        - name: $expand
+          in: query
+          schema:
+            type: string
+        - $ref: "#/components/parameters/ApiVersion"
+      responses:
+        "200":
+          description: Work item fields
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdoFieldsResponseDto"
+  /_apis/wit/workitemtypes/{work_item_type}/states:
+    get:
+      operationId: listAdoWorkItemTypeStates
+      parameters:
+        - name: work_item_type
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/ApiVersion"
+      responses:
+        "200":
+          description: Work item type states
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdoStatesResponseDto"
+  /_apis/wit/workitems/{id}:
+    get:
+      operationId: getAdoWorkItem
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - name: $expand
+          in: query
+          schema:
+            type: string
+        - $ref: "#/components/parameters/ApiVersion"
+      responses:
+        "200":
+          description: Work item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdoWorkItemDto"
+    patch:
+      operationId: updateAdoWorkItem
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/ApiVersion"
+      requestBody:
+        required: true
+        content:
+          application/json-patch+json:
+            schema:
+              type: array
+              items:
+                $ref: "#/components/schemas/AdoJsonPatchOperationDto"
+      responses:
+        "200":
+          description: Work item updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdoWorkItemDto"
+  /_apis/wit/wiql:
+    post:
+      operationId: queryAdoWiql
+      parameters:
+        - $ref: "#/components/parameters/ApiVersion"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - query
+              properties:
+                query:
+                  type: string
+      responses:
+        "200":
+          description: WIQL result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdoWiqlResponseDto"
+  /_apis/wit/workItems/{id}/comments:
+    get:
+      operationId: listAdoComments
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/ApiVersion"
+      responses:
+        "200":
+          description: Work item comments
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdoCommentsResponseDto"
+    post:
+      operationId: createAdoComment
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/ApiVersion"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - text
+              properties:
+                text:
+                  type: string
+      responses:
+        "200":
+          description: Comment created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdoCommentDto"
+components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    ApiVersion:
+      name: api-version
+      in: query
+      schema:
+        type: string
+  schemas:
+    AdoRelationDto:
+      type: object
+      properties:
+        rel:
+          type: string
+        url:
+          type: string
+        attributes:
+          type: object
+          additionalProperties: true
+    AdoWorkItemDto:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          type: integer
+        fields:
+          type: object
+          additionalProperties: true
+        relations:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdoRelationDto"
+    AdoFieldDefinitionDto:
+      type: object
+      properties:
+        name:
+          type: string
+        referenceName:
+          type: string
+        type:
+          type: string
+        usage:
+          type: string
+        readOnly:
+          type: boolean
+    AdoFieldsResponseDto:
+      type: object
+      properties:
+        value:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdoFieldDefinitionDto"
+    AdoStateDefinitionDto:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+        color:
+          type: string
+        category:
+          type: string
+    AdoStatesResponseDto:
+      type: object
+      properties:
+        value:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdoStateDefinitionDto"
+    AdoWiqlWorkItemReferenceDto:
+      type: object
+      properties:
+        id:
+          type: integer
+    AdoWiqlResponseDto:
+      type: object
+      properties:
+        workItems:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdoWiqlWorkItemReferenceDto"
+    AdoCommentDto:
+      type: object
+      properties:
+        id:
+          oneOf:
+            - type: integer
+            - type: string
+        text:
+          type: string
+        createdDate:
+          type: string
+        createdBy:
+          type: object
+          properties:
+            displayName:
+              type: string
+            uniqueName:
+              type: string
+    AdoCommentsResponseDto:
+      type: object
+      properties:
+        comments:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdoCommentDto"
+    AdoJsonPatchOperationDto:
+      type: object
+      properties:
+        op:
+          type: string
+        path:
+          type: string
+        value: {}

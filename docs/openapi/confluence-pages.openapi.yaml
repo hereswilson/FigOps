@@ -1,0 +1,106 @@
+openapi: 3.0.3
+info:
+  title: FigOps Confluence Pages Contract
+  version: 1.0.0
+paths:
+  /wiki/api/v2/pages:
+    post:
+      operationId: createConfluencePage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConfluencePageRequestDto"
+      responses:
+        "200":
+          description: Page created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConfluencePageDto"
+  /wiki/api/v2/pages/{page_id}:
+    get:
+      operationId: getConfluencePage
+      parameters:
+        - name: page_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConfluencePageDto"
+    put:
+      operationId: updateConfluencePage
+      parameters:
+        - name: page_id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConfluencePageRequestDto"
+      responses:
+        "200":
+          description: Page updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConfluencePageDto"
+components:
+  schemas:
+    ConfluencePageDto:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        version:
+          type: object
+          properties:
+            number:
+              type: integer
+        _links:
+          type: object
+          properties:
+            webui:
+              type: string
+    ConfluencePageRequestDto:
+      type: object
+      required:
+        - spaceId
+        - title
+        - body
+      properties:
+        id:
+          type: string
+        spaceId:
+          type: string
+        status:
+          type: string
+        title:
+          type: string
+        body:
+          type: object
+          properties:
+            representation:
+              type: string
+            value:
+              type: string
+        version:
+          type: object
+          properties:
+            number:
+              type: integer

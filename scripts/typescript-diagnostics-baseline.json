@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "updatedAt": "2026-06-07T09:04:21.397Z",
+  "regressionThresholds": {
+    "files": 1.15,
+    "types": 1.2,
+    "instantiations": 1.25,
+    "memoryUsedK": 1.2,
+    "checkTimeMs": 1.5,
+    "totalTimeMs": 1.5
+  },
+  "targets": {
+    "root": {
+      "metrics": {
+        "files": 1831,
+        "types": 173281,
+        "instantiations": 492358,
+        "memoryUsedK": 818376,
+        "checkTimeMs": 7530,
+        "totalTimeMs": 10690
+      }
+    },
+    "api": {
+      "metrics": {
+        "files": 84,
+        "types": 5480,
+        "instantiations": 13184,
+        "memoryUsedK": 109944,
+        "checkTimeMs": 400,
+        "totalTimeMs": 990
+      }
+    },
+    "contracts": {
+      "metrics": {
+        "files": 72,
+        "types": 4483,
+        "instantiations": 12802,
+        "memoryUsedK": 103003,
+        "checkTimeMs": 250,
+        "totalTimeMs": 860
+      }
+    }
+  }
+}

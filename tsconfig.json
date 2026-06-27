@@ -1,0 +1,33 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "useDefineForClassFields": true,
+    "lib": ["DOM", "DOM.Iterable", "ES2022"],
+    "allowJs": false,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "strict": true,
+    "forceConsistentCasingInFileNames": true,
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "incremental": true,
+    "tsBuildInfoFile": ".cache/tsconfig.root.tsbuildinfo",
+    "paths": {
+      "@app/*": ["./src/app/*"],
+      "@core/*": ["./src/core/*"],
+      "@figops/api/*": ["./apps/api/src/*"],
+      "@figops/contracts": ["./packages/contracts/src/index.ts"],
+      "@figops/contracts/*": ["./packages/contracts/src/*"],
+      "@generated/*": ["./src/generated/*"],
+      "@modules/*": ["./src/modules/*"]
+    },
+    "types": ["@figma/plugin-typings", "vitest/globals"]
+  },
+  "include": ["src", "tests", "*.config.ts", "scripts"],
+  "references": []
+}

@@ -1,0 +1,25 @@
+name = "figops-api"
+main = "src/index.ts"
+compatibility_date = "2026-06-05"
+
+[observability]
+enabled = true
+
+# Bind these before enabling persisted backend routes in a deployed environment.
+#
+# [[kv_namespaces]]
+# binding = "PLUGIN_SESSIONS_KV"
+# id = "replace-with-cloudflare-kv-namespace-id"
+#
+# [[d1_databases]]
+# binding = "USAGE_D1"
+# database_name = "figops-usage"
+# database_id = "replace-with-cloudflare-d1-database-id"
+#
+# [[r2_buckets]]
+# binding = "GENERATED_ASSETS_R2"
+# bucket_name = "figops-generated-assets"
+#
+# [[queues.producers]]
+# binding = "BACKEND_WORK_QUEUE"
+# queue = "figops-backend-work"

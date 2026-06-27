@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FigOps E2E Harness</title>
+    <script>
+      const scenario = new URLSearchParams(window.location.search).get("scenario") || "happy";
+      const slowDelayMs = scenario === "slow" ? 180 : 0;
+      const overlayImageDataUrl =
+        "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='120' viewBox='0 0 180 120'%3E%3Crect width='180' height='120' rx='8' fill='%232563eb' fill-opacity='.35'/%3E%3Crect x='24' y='28' width='132' height='36' rx='6' fill='%23ffffff' fill-opacity='.82'/%3E%3Ctext x='90' y='52' text-anchor='middle' font-family='Arial' font-size='14' fill='%23111827'%3EFigOps overlay%3C/text%3E%3C/svg%3E";
+
+      const defaultSettings = {
+        activeProvider: "azure-devops",
+        activeIssueTracker: "azure-devops",
+        activeSourceControl: "github",
+        credentials: {},
+        componentMap: { entries: [] },
+        defaultFramework: "mudBlazor",
+        fieldMappings: [
+          {
+            provider: "azure-devops",
+            acceptanceCriteriaField: "Microsoft.VSTS.Common.AcceptanceCriteria"
+          }
+        ],
+        qa: {
+          allowedOrigins: ["http://localhost:5000", "https://localhost:5001"]
+        }
+      };
+
+      window.__figOpsBridgeRequests = [];
+      window.__figOpsXss = null;
+      const homeHasSelection = scenario === "selected-home" || scenario === "linked-home";
+      const homeHasLinkedTask = scenario === "linked-home";
+      let hasQueuedWrites = scenario === "degraded" || scenario === "queued-home";
+      const acceptanceCriteriaContent =
+        scenario === "malicious"
+          ? "<p>Safe acceptance criterion</p><img src=x onerror=\"window.__figOpsXss='owned'\"><a href=\"javascript:window.__figOpsXss='owned'\">Unsafe link</a><svg><script>window.__figOpsXss='owned'<\\/script></svg>"
+          : "<ul><li>Submit button is disabled until the form is valid.</li><li>Primary CTA uses the action token.</li></ul>";
+
+      const taskItem = {
+        provider: "azure-devops",
+        id: "UX-42",
+        key: "UX-42",
+        title: "Build checkout form",
+        state: "Ready for QA",
+        description: "Checkout flow needs design handoff.",
+        acceptanceCriteria: {
+          format: "html",
+          content: acceptanceCriteriaContent
+        },
+        sprint: "Sprint 42",
+        handoffStatus: "Ready for implementation",
+        comments: [],
+        pullRequests: [
+          {
+            id: "442",
+            title: "Checkout form implementation",
+            status: "merged",
+            commitCount: 3
+          }
+        ],
+        commits: [
+          { sha: "abc123", message: "Build checkout form shell" },
+          { sha: "def456", message: "Wire disabled submit state" }
+        ],
+        branches: [{ name: "feature/checkout-form", latestCommitSha: "def456" }],
+        links: ["https://dev.azure.com/figops/project/_workitems/edit/42"],
+        capabilities: {
+          canReadComments: true,
+          canWriteComments: true,
+          canReadPullRequests: true,
+          canReadCommits: true,
+          canReadBranches: true,
+          canPushDesignSpec: true,
+          canPushHandoffStatus: true
+        }
+      };
+
+      const taskPanelReadModel = {
+        item: taskItem,
+        developmentFeed: {
+          itemId: "UX-42",
+          pullRequests: taskItem.pullRequests,
+          commits: taskItem.commits,
+          branches: taskItem.branches
+        },
+        acceptanceCriteria: {
+          label: "Acceptance Criteria",
+          content: taskItem.acceptanceCriteria,
+          isEmpty: false
+        },
+        developmentStatus: {
+          pullRequestBadges: [
+            {
+              id: "442",
+              label: "PR #442",
+              statusLabel: "merged",
+              ariaLabel: "PR 442 status merged with 3 commits"
+            }
+          ],
+          commitMessages: taskItem.commits.map((commit) => commit.message),
+          branchNames: taskItem.branches.map((branch) => branch.name)
+        },
+        freshnessBadges:
+          scenario === "degraded"
+            ? [
+                {
+                  label: "Source control stale",
+                  message: "Showing last-known source-control data because GitHub could not be reached.",
+                  tone: "warning"
+                }
+              ]
+            : []
+      };
+
+      const queuedEntries = [
+        {
+          id: "queued-comment-1",
+          operationLabel: "Comment on UX-42",
+          status: "failed",
+          statusLabel: "failed",
+          attemptLabel: "2 attempts",
+          canRetry: true,
+          canDiscard: true,
+          lastError: "Provider unavailable. Credentials redacted.",
+          redactedFieldLabels: ["token", "comment.body"],
+          safeDiagnostic: "operation=comment id=queued-comment-1 token=[redacted]"
+        },
+        {
+          id: "queued-comment-2",
+          operationLabel: "Visual mismatch on UX-42",
+          status: "failed",
+          statusLabel: "failed",
+          attemptLabel: "1 attempt",
+          canRetry: true,
+          canDiscard: true,
+          lastError: "Provider write blocked. Credentials redacted.",
+          redactedFieldLabels: ["token", "mismatch.message"],
+          safeDiagnostic: "operation=visual-mismatch id=queued-comment-2 token=[redacted]"
+        }
+      ];
+
+      const outboxReadModel = () => ({
+        entries: hasQueuedWrites ? queuedEntries : [],
+        hasQueuedWrites,
+        openPluginToSyncMessage:
+          "Open this Figma file and run the plugin to retry pending sync items."
+      });
+
+      const auditTimeline = {
+        fileKey: "current-file",
+        hasEntries: true,
+        entries: [
+          {
+            kind: "comment",
+            kindLabel: "Comment",
+            tone: "warning",
+            occurredAt: "2026-06-07T12:00:00.000Z",
+            summary: "Comment queued locally.",
+            itemId: "UX-42",
+            nodeId: "checkout-frame",
+            correlationId: "audit-comment-1",
+            metadata: { source: "e2e" },
+            safeDiagnostic: "audit=comment token=[redacted]"
+          }
+        ]
+      };
+
+      const snippet = {
+        title: "Checkout snippet",
+        language: "TYPESCRIPT",
+        code: '<BaseButton label="Submit" disabled />',
+        framework: "mudBlazor",
+        fileExtension: ".tsx",
+        imports: ['import { BaseButton } from "./BaseButton";'],
+        sourceNodeIds: ["checkout-frame"]
+      };
+
+      const handoffPreparation = {
+        tokenInspection: {
+          selectedNodeIds: ["checkout-frame"],
+          references: [
+            {
+              nodeId: "submit-button",
+              nodeName: "Submit Button",
+              property: "fill",
+              tokenName: "color.action.primary",
+              fallbackValue: "#2563eb",
+              depth: 1,
+              implementationStatus: "match"
+            }
+          ],
+          summary: {
+            totalReferences: 1,
+            missingTokenWarnings: 0,
+            implementationMismatches: 0
+          }
+        },
+        readiness: {
+          score: 96,
+          coverage: {
+            breakpoints: ["desktop", "mobile"],
+            mappedComponents: 1,
+            totalComponents: 1,
+            taggedInteractiveNodes: 1,
+            tokenizedNodes: 1,
+            totalTokenWarnings: 0
+          },
+          gaps: []
+        },
+        componentContracts: [
+          {
+            figmaComponentName: "Primary Button",
+            targetComponentName: "BaseButton",
+            framework: "mudBlazor",
+            imports: ['import { BaseButton } from "./BaseButton";'],
+            props: { disabled: true, label: "Submit" },
+            variants: [{ name: "Variant", value: "Primary" }],
+            snippets: [{ language: "tsx", code: '<BaseButton label="Submit" disabled />' }],
+            sourceEvidence: ["submit-button"]
+          }
+        ],
+        generationProfile: {
+          id: "mudblazor-default",
+          framework: "mudBlazor",
+          importStyle: "named",
+          accessibility: ["Preserve accessible button labels."],
+          tokenNaming: "dot"
+        },
+        snippet,
+        publishReview: {
+          summary: "Checkout handoff ready.",
+          diff: [],
+          rawPayload: {},
+          providerTarget: {
+            provider: "github",
+            destination: "figops/app",
+            branch: "handoff/checkout",
+            pullRequestId: "442"
+          },
+          commitNote: "Publish checkout handoff.",
+          outboxDraft: {
+            operation: "publish-design-spec-review",
+            payload: {}
+          }
+        },
+        artifactBundle: {
+          id: "checkout-handoff",
+          files: [{ kind: "snippet", path: "Checkout.tsx", content: snippet.code }],
+          sourceControlTarget: {
+            provider: "github",
+            repository: "figops/app",
+            branch: "handoff/checkout"
+          }
+        },
+        deliveryProfile: {
+          id: "checkout-delivery",
+          tokenFile: "tokens/checkout.json",
+          styleDictionary: {
+            transforms: ["name/kebab", "color/css"],
+            platforms: ["css"]
+          }
+        },
+        tokenSetSummary: {
+          handoffScope: "Checkout flow",
+          sets: [{ name: "Action", tokenCount: 1, nodeCount: 1 }]
+        },
+        themeModeCoverage: {
+          requiredModes: ["light", "dark"],
+          coveredModes: ["light", "dark"],
+          missing: [],
+          complete: true
+        },
+        tokenRemapIntents: [
+          {
+            id: "remap-primary",
+            nodeId: "submit-button",
+            property: "fill",
+            fromToken: "legacy.blue.600",
+            toToken: "color.action.primary",
+            reason: "Mapped to maintained action token.",
+            approved: false,
+            destructiveCanvasRewrite: false
+          }
+        ],
+        livingTokenDocumentation: {
+          title: "Checkout token docs",
+          markdown: "color.action.primary powers the checkout CTA."
+        },
+        designSystemReleaseDocumentation: {
+          title: "Checkout handoff release",
+          markdown: "Checkout form handoff is ready for implementation."
+        }
+      };
+
+      const comparisonResult = {
+        sourceId: "ui-source",
+        differences: [
+          {
+            id: "diff-token",
+            kind: "token-mismatch",
+            severity: "review",
+            designNodeId: "submit-button",
+            implementationNodeId: "BaseButton",
+            path: "BaseButton.fill",
+            designValue: "color.action.primary",
+            implementationValue: "legacy.blue.600",
+            message: "Submit button token needs review."
+          }
+        ]
+      };
+
+      const componentWorkbench = {
+        workbench: {
+          suggestions: [
+            {
+              figmaComponentName: "Primary Button",
+              suggestedTargetComponentName: "BaseButton",
+              confidence: 0.92,
+              reason: "Name, variant, and props match.",
+              manualOverride: false
+            }
+          ],
+          diagnostics: []
+        },
+        playground: [
+          {
+            figmaComponentName: "Primary Button",
+            targetComponentName: "BaseButton",
+            variants: [{ name: "Variant", value: "Primary" }],
+            states: [{ name: "Disabled", value: true }],
+            implementationProps: { label: "Submit", disabled: true },
+            generatedExample: '<BaseButton label="Submit" disabled />',
+            storybookLinks: [
+              {
+                storyId: "basebutton--primary",
+                storyUrl: "http://localhost:5173/tests/e2e/plugin-ui-harness.html#storybook"
+              }
+            ]
+          }
+        ],
+        responsivePackage: {
+          packageName: "Checkout responsive handoff",
+          frames: [
+            { breakpoint: "desktop", nodeId: "checkout-desktop", frameName: "Checkout desktop" },
+            { breakpoint: "mobile", nodeId: "checkout-mobile", frameName: "Checkout mobile" }
+          ],
+          missingBreakpoints: []
+        },
+        versionComparison: {
+          handoffId: "checkout-handoff",
+          changed: true,
+          summary: "Token mapping changed since the previous handoff.",
+          groups: [
+            {
+              kind: "token",
+              changes: [
+                {
+                  path: "Primary Button.fill",
+                  before: "legacy.blue.600",
+                  after: "color.action.primary"
+                }
+              ]
+            }
+          ]
+        }
+      };
+
+      const baselineSummary = {
+        accepted: 1,
+        rejected: 0,
+        latestStatus: "accepted",
+        latestComment: "Looks good.",
+        viewportLabels: ["desktop 1440x900"]
+      };
+
+      const diagnostics = () => {
+        const degraded = scenario === "degraded";
+        return {
+          provider: "azure-devops",
+          providerLabel: "Azure DevOps Cloud",
+          ready: !degraded,
+          checks: degraded
+            ? [
+                {
+                  code: "token.scope.missing",
+                  label: "Token is missing pull request scope.",
+                  severity: "error",
+                  message: "Token is missing pull request scope.",
+                  fix: "Add source-control read scope and run diagnostics again."
+                }
+              ]
+            : [],
+          providerDiagnostics: {
+            provider: "azure-devops",
+            probeMode: "plugin-deep",
+            pluginChecks: ["Validate Azure DevOps token reachability with a non-mutating provider request."],
+            requiredScopes: ["ado task or issue read", "ado comment or activity write"],
+            backendAssistedChecks: [
+              "Safe write probes, tenant policy checks, audit history, and cross-user diagnostic history need backend support."
+            ]
+          },
+          capabilities: [
+            {
+              capability: "canReadItems",
+              implemented: true,
+              permitted: true,
+              status: "available"
+            },
+            {
+              capability: "canWriteComments",
+              implemented: true,
+              permitted: true,
+              status: "available"
+            },
+            {
+              capability: "canReadPullRequests",
+              implemented: true,
+              permitted: !degraded,
+              status: degraded ? "permission-denied" : "available"
+            }
+          ]
+        };
+      };
+
+      const responseError = (message) => ({
+        code: "e2e.harness.error",
+        correlationId: "e2e-harness-error",
+        message,
+        operation: "e2e.responseFor",
+        severity: "error",
+        slice: "e2e"
+      });
+
+      const responseFor = (message) => {
+        if (message.type === "app.getUiPreferences") {
+          return { lastWorkflow: "home", sizePreset: "standard" };
+        }
+
+        if (message.type === "app.updateUiPreferences") {
+          return { lastWorkflow: "home", sizePreset: "standard", ...message.preferences };
+        }
+
+        if (message.type === "settings.getSettingsPanelReadModel") {
+          return {
+            settings: defaultSettings,
+            componentMapJson: "[]",
+            credentialSections: [{ kind: "azure-devops", provider: "azure-devops", role: "issueTracker" }]
+          };
+        }
+
+        if (message.type === "settings.getActiveSettings") {
+          return defaultSettings;
+        }
+
+        if (message.type === "settings.runConnectionDiagnostics") {
+          return diagnostics();
+        }
+
+        if (message.type === "settings.validateCredentials") {
+          return { valid: true, errors: [], warnings: [] };
+        }
+
+        if (message.type === "settings.saveSettings") {
+          return message.settings;
+        }
+
+        if (message.type === "settings.clearCredentials") {
+          return { ...defaultSettings, credentials: {} };
+        }
+
+        if (message.type === "codegen.getSelectionSnapshot") {
+          if (homeHasSelection) {
+            return {
+              selectedNodeIds: ["checkout-frame"],
+              nodes: [{ id: "checkout-frame", name: "Checkout Frame", type: "FRAME" }]
+            };
+          }
+
+          return { selectedNodeIds: [], nodes: [] };
+        }
+
+        if (message.type === "codegen.generateSnippet") {
+          if (scenario === "codegen-error") {
+            throw responseError("secret-provider-error token=raw-provider-token");
+          }
+
+          return snippet;
+        }
+
+        if (message.type === "codegen.getHandoffPreparation") {
+          if (scenario === "codegen-error") {
+            throw responseError("secret-provider-error token=raw-provider-token");
+          }
+
+          return handoffPreparation;
+        }
+
+        if (message.type === "codegen.setFramework") {
+          return undefined;
+        }
+
+        if (message.type === "task.getLinkedTask") {
+          if (homeHasLinkedTask) {
+            return taskItem;
+          }
+
+          return null;
+        }
+
+        if (message.type === "task.getTaskPanelReadModel") {
+          return taskPanelReadModel;
+        }
+
+        if (message.type === "task.getOutboxReadModel") {
+          return outboxReadModel();
+        }
+
+        if (message.type === "task.getLocalAuditTimeline") {
+          return auditTimeline;
+        }
+
+        if (message.type === "task.getSprintCoverage") {
+          return {
+            provider: "azure-devops",
+            sprintName: message.sprintName || "Sprint 42",
+            totalItems: 12,
+            linkedItems: 10,
+            unlinkedItems: 2,
+            coveragePercent: 83
+          };
+        }
+
+        if (message.type === "task.addComment") {
+          hasQueuedWrites = true;
+          return false;
+        }
+
+        if (message.type === "task.pushHandoffStatus" || message.type === "task.pushDesignSpec") {
+          return true;
+        }
+
+        if (message.type === "task.syncCanvasStatus" || message.type === "task.linkSelectionToTask") {
+          return undefined;
+        }
+
+        if (message.type === "task.linkBranch") {
+          return true;
+        }
+
+        if (message.type === "task.replayQueuedWrite") {
+          return {
+            ...queuedEntries[0],
+            status: scenario === "degraded" ? "failed" : "succeeded",
+            statusLabel: scenario === "degraded" ? "failed" : "succeeded",
+            canRetry: scenario === "degraded",
+            canDiscard: true
+          };
+        }
+
+        if (message.type === "task.discardQueuedWrite") {
+          return {
+            ...queuedEntries[1],
+            status: "discarded",
+            statusLabel: "discarded",
+            canRetry: false,
+            canDiscard: false
+          };
+        }
+
+        if (message.type === "implementationIntake.compareImplementation") {
+          return comparisonResult;
+        }
+
+        if (message.type === "implementationIntake.getComponentWorkbench") {
+          return componentWorkbench;
+        }
+
+        if (message.type === "implementationIntake.approveDesignUpdate") {
+          return {
+            differenceId: message.differenceId,
+            action: message.action
+          };
+        }
+
+        if (message.type === "visualQa.loadTarget") {
+          if (!String(message.url).startsWith("http://localhost:5000")) {
+            throw responseError("Staging preview could not load. Check CSP frame-ancestors allows Figma embedding.");
+          }
+
+          return {
+            url: message.url,
+            loadedAt: "2026-06-07T12:00:00.000Z"
+          };
+        }
+
+        if (message.type === "visualQa.captureOverlay") {
+          return {
+            imageDataUrl: overlayImageDataUrl,
+            opacity: 0.5,
+            position: { x: 0, y: 0 }
+          };
+        }
+
+        if (message.type === "visualQa.setOverlayOpacity") {
+          return {
+            imageDataUrl: overlayImageDataUrl,
+            opacity: message.opacity,
+            position: { x: 0, y: 0 }
+          };
+        }
+
+        if (message.type === "visualQa.setOverlayPosition") {
+          return {
+            imageDataUrl: overlayImageDataUrl,
+            opacity: 0.5,
+            position: message.position
+          };
+        }
+
+        if (message.type === "visualQa.approveBaseline") {
+          return {
+            id: "baseline-1",
+            nodeId: "checkout-frame",
+            targetUrl: message.targetUrl,
+            status: message.status,
+            viewport: message.viewport,
+            theme: message.theme,
+            ignoredRegions: [],
+            handoffHistoryCorrelationId: "history-1",
+            diffSummary: {
+              differentPixels: 0,
+              differencePercent: 0,
+              passes: true
+            },
+            comment: message.comment,
+            approvedAt: "2026-06-07T12:00:00.000Z"
+          };
+        }
+
+        if (message.type === "visualQa.getBaselineSummary") {
+          return baselineSummary;
+        }
+
+        if (message.type === "visualQa.logMismatch") {
+          hasQueuedWrites = true;
+          return undefined;
+        }
+
+        return {};
+      };
+
+      const originalPostMessage = window.postMessage.bind(window);
+      window.postMessage = (message, targetOrigin, transfer) => {
+        const envelope = message && message.pluginMessage;
+
+        if (envelope && envelope.kind === "figops-request") {
+          window.__figOpsBridgeRequests.push(envelope);
+          setTimeout(() => {
+            let ok = true;
+            let value;
+            let error;
+            try {
+              value =
+                envelope.dispatch === "publish"
+                  ? responseFor(envelope.message)
+                  : responseFor(envelope.message);
+            } catch (caught) {
+              ok = false;
+              error = caught && typeof caught === "object" ? caught : responseError(String(caught));
+            }
+
+            window.dispatchEvent(
+              new MessageEvent("message", {
+                data: {
+                  pluginMessage: {
+                    id: envelope.id,
+                    kind: "figops-response",
+                    ok,
+                    value: ok ? value : undefined,
+                    error: ok ? undefined : error
+                  }
+                }
+              })
+            );
+          }, slowDelayMs);
+          return;
+        }
+
+        originalPostMessage(message, targetOrigin, transfer);
+      };
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/app/index.tsx"></script>
+  </body>
+</html>

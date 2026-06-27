@@ -1,0 +1,137 @@
+openapi: 3.1.0
+info:
+  title: GitLab Source Control
+  version: 0.1.0
+  description: >
+    Minimal GitLab REST contract for FigOps source-control metadata. Generated
+    DTOs stay behind GitLabSourceControlAdapter and map into Domain read models.
+servers:
+  - url: https://gitlab.com/api/v4
+paths:
+  /projects/{project}/merge_requests:
+    get:
+      operationId: listMergeRequests
+      summary: List merge requests for a GitLab project.
+      parameters:
+        - $ref: "#/components/parameters/Project"
+        - name: state
+          in: query
+          schema:
+            type: string
+            enum:
+              - all
+              - opened
+              - closed
+              - merged
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        "200":
+          description: Merge requests.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GitLabMergeRequestDto"
+  /projects/{project}/repository/commits:
+    get:
+      operationId: listProjectCommits
+      summary: List commits for a GitLab project repository.
+      parameters:
+        - $ref: "#/components/parameters/Project"
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        "200":
+          description: Commits.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GitLabCommitDto"
+  /projects/{project}/repository/branches:
+    get:
+      operationId: listProjectBranches
+      summary: List branches for a GitLab project repository.
+      parameters:
+        - $ref: "#/components/parameters/Project"
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        "200":
+          description: Branches.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GitLabBranchDto"
+components:
+  parameters:
+    Project:
+      name: project
+      in: path
+      required: true
+      schema:
+        type: string
+  schemas:
+    GitLabMergeRequestDto:
+      type: object
+      additionalProperties: true
+      properties:
+        id:
+          type: number
+        iid:
+          type: number
+        title:
+          type: string
+        state:
+          type: string
+        web_url:
+          type: string
+    GitLabCommitDto:
+      type: object
+      additionalProperties: true
+      properties:
+        id:
+          type: string
+        short_id:
+          type: string
+        title:
+          type: string
+        message:
+          type: string
+        author_name:
+          type: string
+        authored_date:
+          type: string
+        web_url:
+          type: string
+    GitLabBranchDto:
+      type: object
+      additionalProperties: true
+      properties:
+        name:
+          type: string
+        web_url:
+          type: string
+        commit:
+          type: object
+          additionalProperties: true
+          properties:
+            id:
+              type: string

@@ -1,0 +1,160 @@
+openapi: 3.1.0
+info:
+  title: GitHub Source Control
+  version: 0.1.0
+  description: >
+    Minimal GitHub REST contract for FigOps source-control metadata. This keeps
+    generated DTOs focused on the endpoints currently mapped by
+    GitHubSourceControlAdapter while preserving Clean Architecture boundaries.
+servers:
+  - url: https://api.github.com
+paths:
+  /repos/{owner}/{repo}/pulls:
+    get:
+      operationId: listPullRequests
+      summary: List pull requests for a repository.
+      parameters:
+        - $ref: "#/components/parameters/Owner"
+        - $ref: "#/components/parameters/Repo"
+        - name: state
+          in: query
+          schema:
+            type: string
+            enum:
+              - open
+              - closed
+              - all
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        "200":
+          description: Pull requests.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GitHubPullRequestDto"
+  /repos/{owner}/{repo}/commits:
+    get:
+      operationId: listCommits
+      summary: List commits for a repository.
+      parameters:
+        - $ref: "#/components/parameters/Owner"
+        - $ref: "#/components/parameters/Repo"
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        "200":
+          description: Commits.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GitHubCommitDto"
+  /repos/{owner}/{repo}/branches:
+    get:
+      operationId: listBranches
+      summary: List branches for a repository.
+      parameters:
+        - $ref: "#/components/parameters/Owner"
+        - $ref: "#/components/parameters/Repo"
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        "200":
+          description: Branches.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GitHubBranchDto"
+components:
+  parameters:
+    Owner:
+      name: owner
+      in: path
+      required: true
+      schema:
+        type: string
+    Repo:
+      name: repo
+      in: path
+      required: true
+      schema:
+        type: string
+  schemas:
+    GitHubPullRequestDto:
+      type: object
+      additionalProperties: true
+      properties:
+        number:
+          type: number
+        title:
+          type: string
+        state:
+          type: string
+        merged_at:
+          type:
+            - string
+            - "null"
+        html_url:
+          type: string
+        commits:
+          type: number
+    GitHubCommitDto:
+      type: object
+      additionalProperties: true
+      properties:
+        sha:
+          type: string
+        html_url:
+          type: string
+        commit:
+          type: object
+          additionalProperties: true
+          properties:
+            message:
+              type: string
+            author:
+              type: object
+              additionalProperties: true
+              properties:
+                name:
+                  type: string
+                date:
+                  type: string
+        author:
+          type:
+            - object
+            - "null"
+          additionalProperties: true
+          properties:
+            login:
+              type: string
+    GitHubBranchDto:
+      type: object
+      additionalProperties: true
+      properties:
+        name:
+          type: string
+        commit:
+          type: object
+          additionalProperties: true
+          properties:
+            sha:
+              type: string

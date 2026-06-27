@@ -1,0 +1,164 @@
+openapi: 3.0.3
+info:
+  title: FigOps Microsoft Planner Contract
+  version: 1.0.0
+paths:
+  /planner/tasks/{task_id}:
+    get:
+      operationId: getPlannerTask
+      parameters:
+        - name: task_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/Select"
+      responses:
+        "200":
+          description: Planner task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlannerTaskDto"
+  /planner/tasks/{task_id}/details:
+    get:
+      operationId: getPlannerTaskDetails
+      parameters:
+        - name: task_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Planner task details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlannerTaskDetailsDto"
+  /planner/plans/{plan_id}/buckets:
+    get:
+      operationId: listPlannerPlanBuckets
+      parameters:
+        - name: plan_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Buckets
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlannerBucketCollectionDto"
+  /planner/buckets:
+    get:
+      operationId: listPlannerBuckets
+      parameters:
+        - name: $filter
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Filtered buckets
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlannerBucketCollectionDto"
+  /planner/buckets/{bucket_id}/tasks:
+    get:
+      operationId: listPlannerBucketTasks
+      parameters:
+        - name: bucket_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Bucket tasks
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlannerTaskCollectionDto"
+components:
+  parameters:
+    Select:
+      name: $select
+      in: query
+      schema:
+        type: string
+  schemas:
+    PlannerTaskDto:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          type: string
+        title:
+          nullable: true
+          type: string
+        percentComplete:
+          type: integer
+        bucketId:
+          type: string
+        planId:
+          type: string
+        createdDateTime:
+          nullable: true
+          type: string
+        dueDateTime:
+          nullable: true
+          type: string
+        completedDateTime:
+          nullable: true
+          type: string
+        conversationThreadId:
+          nullable: true
+          type: string
+    PlannerTaskDetailsDto:
+      type: object
+      properties:
+        id:
+          type: string
+        description:
+          nullable: true
+          type: string
+        references:
+          type: object
+          additionalProperties: true
+    PlannerBucketDto:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          type: string
+        name:
+          nullable: true
+          type: string
+    PlannerTaskCollectionDto:
+      type: object
+      required:
+        - value
+      properties:
+        value:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlannerTaskDto"
+        "@odata.nextLink":
+          type: string
+    PlannerBucketCollectionDto:
+      type: object
+      required:
+        - value
+      properties:
+        value:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlannerBucketDto"
+        "@odata.nextLink":
+          type: string

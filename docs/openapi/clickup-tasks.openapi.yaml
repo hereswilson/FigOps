@@ -1,0 +1,243 @@
+openapi: 3.0.3
+info:
+  title: FigOps ClickUp Task Contract
+  version: 1.0.0
+paths:
+  /task/{task_id}:
+    get:
+      operationId: getClickUpTask
+      parameters:
+        - $ref: "#/components/parameters/TaskId"
+        - name: include_markdown_description
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ClickUp task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClickUpTaskDto"
+  /task/{task_id}/comment:
+    get:
+      operationId: listClickUpTaskComments
+      parameters:
+        - $ref: "#/components/parameters/TaskId"
+      responses:
+        "200":
+          description: ClickUp task comments
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClickUpCommentsDto"
+    post:
+      operationId: createClickUpTaskComment
+      parameters:
+        - $ref: "#/components/parameters/TaskId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClickUpCreateCommentRequestDto"
+      responses:
+        "200":
+          description: Comment created
+          content:
+            application/json:
+              schema:
+                type: object
+  /list/{list_id}/task:
+    get:
+      operationId: listClickUpTasks
+      parameters:
+        - $ref: "#/components/parameters/ListId"
+        - name: page
+          in: query
+          schema:
+            type: string
+        - name: include_closed
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Tasks in list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClickUpTasksDto"
+  /list/{list_id}/field:
+    get:
+      operationId: listClickUpCustomFields
+      parameters:
+        - $ref: "#/components/parameters/ListId"
+      responses:
+        "200":
+          description: Custom fields
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClickUpCustomFieldsDto"
+  /list/{list_id}:
+    get:
+      operationId: getClickUpList
+      parameters:
+        - $ref: "#/components/parameters/ListId"
+      responses:
+        "200":
+          description: List metadata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClickUpListDto"
+components:
+  parameters:
+    TaskId:
+      name: task_id
+      in: path
+      required: true
+      schema:
+        type: string
+    ListId:
+      name: list_id
+      in: path
+      required: true
+      schema:
+        type: string
+  schemas:
+    ClickUpTaskStatusDto:
+      type: object
+      properties:
+        status:
+          type: string
+        color:
+          type: string
+    ClickUpTaskDto:
+      type: object
+      properties:
+        id:
+          type: string
+        custom_id:
+          nullable: true
+          type: string
+        name:
+          type: string
+        text_content:
+          type: string
+        description:
+          type: string
+        markdown_description:
+          type: string
+        url:
+          type: string
+        archived:
+          type: boolean
+        status:
+          oneOf:
+            - type: string
+            - $ref: "#/components/schemas/ClickUpTaskStatusDto"
+        list:
+          type: object
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+    ClickUpTasksDto:
+      type: object
+      properties:
+        tasks:
+          type: array
+          items:
+            $ref: "#/components/schemas/ClickUpTaskDto"
+    ClickUpCommentDto:
+      type: object
+      properties:
+        id:
+          type: string
+        comment_text:
+          type: string
+        comment:
+          type: array
+          items:
+            type: object
+            properties:
+              text:
+                type: string
+        date:
+          type: string
+        user:
+          type: object
+          properties:
+            username:
+              type: string
+            email:
+              type: string
+    ClickUpCommentsDto:
+      type: object
+      properties:
+        comments:
+          type: array
+          items:
+            $ref: "#/components/schemas/ClickUpCommentDto"
+    ClickUpCustomFieldTypeConfigOptionDto:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        color:
+          type: string
+    ClickUpCustomFieldDto:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+        type_config:
+          type: object
+          properties:
+            options:
+              type: array
+              items:
+                $ref: "#/components/schemas/ClickUpCustomFieldTypeConfigOptionDto"
+    ClickUpCustomFieldsDto:
+      type: object
+      properties:
+        fields:
+          type: array
+          items:
+            $ref: "#/components/schemas/ClickUpCustomFieldDto"
+    ClickUpWorkflowStatusDto:
+      type: object
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+        color:
+          type: string
+        type:
+          type: string
+    ClickUpListDto:
+      type: object
+      properties:
+        statuses:
+          type: array
+          items:
+            $ref: "#/components/schemas/ClickUpWorkflowStatusDto"
+    ClickUpCreateCommentRequestDto:
+      type: object
+      required:
+        - comment_text
+      properties:
+        comment_text:
+          type: string
+        notify_all:
+          type: boolean

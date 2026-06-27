@@ -1,0 +1,274 @@
+openapi: 3.0.3
+info:
+  title: FigOps Jira Cloud Issue Contract
+  version: 1.0.0
+paths:
+  /rest/api/3/issue/{issue_id_or_key}:
+    get:
+      operationId: getJiraCloudIssue
+      parameters:
+        - $ref: "#/components/parameters/IssueIdOrKey"
+        - name: fields
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Jira Cloud issue
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JiraIssueDto"
+    put:
+      operationId: updateJiraCloudIssue
+      parameters:
+        - $ref: "#/components/parameters/IssueIdOrKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                fields:
+                  type: object
+                  additionalProperties: true
+      responses:
+        "204":
+          description: Issue updated
+  /rest/api/3/issue/{issue_id_or_key}/comment:
+    get:
+      operationId: listJiraCloudComments
+      parameters:
+        - $ref: "#/components/parameters/IssueIdOrKey"
+      responses:
+        "200":
+          description: Comments
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JiraCommentsDto"
+    post:
+      operationId: createJiraCloudComment
+      parameters:
+        - $ref: "#/components/parameters/IssueIdOrKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                body: {}
+      responses:
+        "201":
+          description: Comment created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JiraCommentDto"
+  /rest/api/3/search:
+    get:
+      operationId: searchJiraCloudIssues
+      parameters:
+        - name: jql
+          in: query
+          schema:
+            type: string
+        - name: fields
+          in: query
+          schema:
+            type: string
+        - name: startAt
+          in: query
+          schema:
+            type: integer
+        - name: maxResults
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Search results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JiraSearchDto"
+  /rest/api/3/field:
+    get:
+      operationId: listJiraCloudFields
+      responses:
+        "200":
+          description: Fields
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/JiraFieldDto"
+  /rest/api/3/issue/createmeta/{project_key}/issuetypes/{issue_type_id}:
+    get:
+      operationId: getJiraCloudCreateMetaIssueType
+      parameters:
+        - name: project_key
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: issue_type_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Create metadata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JiraCreateMetaFieldsDto"
+  /rest/api/3/issue/{issue_id_or_key}/transitions:
+    get:
+      operationId: listJiraCloudTransitions
+      parameters:
+        - $ref: "#/components/parameters/IssueIdOrKey"
+      responses:
+        "200":
+          description: Transitions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JiraTransitionsDto"
+components:
+  parameters:
+    IssueIdOrKey:
+      name: issue_id_or_key
+      in: path
+      required: true
+      schema:
+        type: string
+  schemas:
+    JiraIssueDto:
+      type: object
+      required:
+        - id
+        - key
+      properties:
+        id:
+          type: string
+        key:
+          type: string
+        fields:
+          type: object
+          additionalProperties: true
+    JiraSearchDto:
+      type: object
+      properties:
+        total:
+          type: integer
+        issues:
+          type: array
+          items:
+            $ref: "#/components/schemas/JiraIssueDto"
+    JiraCommentDto:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          type: string
+        body: {}
+        created:
+          type: string
+        author:
+          type: object
+          properties:
+            displayName:
+              type: string
+            name:
+              type: string
+            emailAddress:
+              type: string
+    JiraCommentsDto:
+      type: object
+      properties:
+        comments:
+          type: array
+          items:
+            $ref: "#/components/schemas/JiraCommentDto"
+    JiraFieldDto:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: string
+        key:
+          type: string
+        name:
+          type: string
+        custom:
+          type: boolean
+        schema:
+          type: object
+          properties:
+            type:
+              type: string
+            items:
+              type: string
+            custom:
+              type: string
+    JiraAllowedValueDto:
+      type: object
+      properties:
+        id:
+          oneOf:
+            - type: string
+            - type: integer
+        name:
+          type: string
+        value:
+          type: string
+    JiraCreateMetaFieldDto:
+      type: object
+      properties:
+        required:
+          type: boolean
+        allowedValues:
+          type: array
+          items:
+            $ref: "#/components/schemas/JiraAllowedValueDto"
+    JiraCreateMetaFieldsDto:
+      type: object
+      properties:
+        fields:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/JiraCreateMetaFieldDto"
+    JiraTransitionDto:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        to:
+          type: object
+          properties:
+            name:
+              type: string
+            statusCategory:
+              type: object
+              properties:
+                key:
+                  type: string
+                name:
+                  type: string
+    JiraTransitionsDto:
+      type: object
+      properties:
+        transitions:
+          type: array
+          items:
+            $ref: "#/components/schemas/JiraTransitionDto"

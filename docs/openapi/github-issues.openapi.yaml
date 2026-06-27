@@ -1,0 +1,215 @@
+openapi: 3.0.3
+info:
+  title: FigOps GitHub Issues Contract
+  version: 1.0.0
+paths:
+  /repos/{owner}/{repo}/issues/{issue_number}:
+    get:
+      operationId: getGitHubIssue
+      parameters:
+        - $ref: "#/components/parameters/Owner"
+        - $ref: "#/components/parameters/Repo"
+        - $ref: "#/components/parameters/IssueNumber"
+      responses:
+        "200":
+          description: GitHub issue
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GitHubIssueDto"
+  /repos/{owner}/{repo}/issues/{issue_number}/comments:
+    get:
+      operationId: listGitHubIssueComments
+      parameters:
+        - $ref: "#/components/parameters/Owner"
+        - $ref: "#/components/parameters/Repo"
+        - $ref: "#/components/parameters/IssueNumber"
+      responses:
+        "200":
+          description: GitHub issue comments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GitHubIssueCommentDto"
+    post:
+      operationId: createGitHubIssueComment
+      parameters:
+        - $ref: "#/components/parameters/Owner"
+        - $ref: "#/components/parameters/Repo"
+        - $ref: "#/components/parameters/IssueNumber"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GitHubCreateIssueCommentRequestDto"
+      responses:
+        "201":
+          description: GitHub issue comment created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GitHubIssueCommentDto"
+  /repos/{owner}/{repo}/issues:
+    get:
+      operationId: listGitHubIssues
+      parameters:
+        - $ref: "#/components/parameters/Owner"
+        - $ref: "#/components/parameters/Repo"
+        - name: state
+          in: query
+          schema:
+            type: string
+        - name: labels
+          in: query
+          schema:
+            type: string
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: GitHub issues
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GitHubIssueDto"
+  /repos/{owner}/{repo}/labels:
+    get:
+      operationId: listGitHubLabels
+      parameters:
+        - $ref: "#/components/parameters/Owner"
+        - $ref: "#/components/parameters/Repo"
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: GitHub labels
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GitHubLabelDto"
+  /repos/{owner}/{repo}/milestones:
+    get:
+      operationId: listGitHubMilestones
+      parameters:
+        - $ref: "#/components/parameters/Owner"
+        - $ref: "#/components/parameters/Repo"
+        - name: state
+          in: query
+          schema:
+            type: string
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: GitHub milestones
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GitHubMilestoneDto"
+components:
+  parameters:
+    Owner:
+      name: owner
+      in: path
+      required: true
+      schema:
+        type: string
+    Repo:
+      name: repo
+      in: path
+      required: true
+      schema:
+        type: string
+    IssueNumber:
+      name: issue_number
+      in: path
+      required: true
+      schema:
+        type: string
+  schemas:
+    GitHubIssueDto:
+      type: object
+      properties:
+        id:
+          oneOf:
+            - type: integer
+            - type: string
+        number:
+          oneOf:
+            - type: integer
+            - type: string
+        title:
+          type: string
+        state:
+          type: string
+        body:
+          type: string
+        html_url:
+          type: string
+        milestone:
+          nullable: true
+          type: object
+          properties:
+            title:
+              type: string
+        pull_request: {}
+    GitHubIssueCommentDto:
+      type: object
+      properties:
+        id:
+          oneOf:
+            - type: integer
+            - type: string
+        body:
+          type: string
+        created_at:
+          type: string
+        user:
+          type: object
+          properties:
+            login:
+              type: string
+    GitHubCreateIssueCommentRequestDto:
+      type: object
+      required:
+        - body
+      properties:
+        body:
+          type: string
+    GitHubLabelDto:
+      type: object
+      properties:
+        color:
+          type: string
+        id:
+          oneOf:
+            - type: integer
+            - type: string
+        name:
+          type: string
+    GitHubMilestoneDto:
+      type: object
+      properties:
+        number:
+          oneOf:
+            - type: integer
+            - type: string
+        state:
+          type: string
+        title:
+          type: string

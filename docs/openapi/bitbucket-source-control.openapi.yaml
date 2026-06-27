@@ -1,0 +1,340 @@
+openapi: 3.1.0
+info:
+  title: Bitbucket Source Control
+  version: 0.1.0
+  description: >
+    Minimal Bitbucket Cloud and Data Center REST contract for FigOps
+    source-control metadata. Generated DTOs stay behind
+    BitbucketSourceControlAdapter and map into Domain read models.
+servers:
+  - url: https://api.bitbucket.org/2.0
+  - url: https://bitbucket.example.test/rest/api/latest
+paths:
+  /repositories/{workspace}/{repoSlug}/pullrequests:
+    get:
+      operationId: listCloudPullRequests
+      summary: List Bitbucket Cloud pull requests.
+      parameters:
+        - $ref: "#/components/parameters/Workspace"
+        - $ref: "#/components/parameters/RepoSlug"
+        - name: state
+          in: query
+          schema:
+            type: array
+            items:
+              type: string
+              enum:
+                - OPEN
+                - MERGED
+                - DECLINED
+            default:
+              - OPEN
+              - MERGED
+              - DECLINED
+        - name: pagelen
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        "200":
+          description: Pull request page.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BitbucketCloudPullRequestPageDto"
+  /repositories/{workspace}/{repoSlug}/commits:
+    get:
+      operationId: listCloudCommits
+      summary: List Bitbucket Cloud commits.
+      parameters:
+        - $ref: "#/components/parameters/Workspace"
+        - $ref: "#/components/parameters/RepoSlug"
+        - name: pagelen
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        "200":
+          description: Commit page.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BitbucketCloudCommitPageDto"
+  /repositories/{workspace}/{repoSlug}/refs/branches:
+    get:
+      operationId: listCloudBranches
+      summary: List Bitbucket Cloud branches.
+      parameters:
+        - $ref: "#/components/parameters/Workspace"
+        - $ref: "#/components/parameters/RepoSlug"
+        - name: pagelen
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        "200":
+          description: Branch page.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BitbucketCloudBranchPageDto"
+  /projects/{projectKey}/repos/{repoSlug}/pull-requests:
+    get:
+      operationId: listDataCenterPullRequests
+      summary: List Bitbucket Data Center pull requests.
+      parameters:
+        - $ref: "#/components/parameters/ProjectKey"
+        - $ref: "#/components/parameters/RepoSlug"
+        - name: state
+          in: query
+          schema:
+            type: string
+            enum:
+              - ALL
+              - OPEN
+              - MERGED
+              - DECLINED
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        "200":
+          description: Pull request page.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BitbucketDataCenterPullRequestPageDto"
+  /projects/{projectKey}/repos/{repoSlug}/commits:
+    get:
+      operationId: listDataCenterCommits
+      summary: List Bitbucket Data Center commits.
+      parameters:
+        - $ref: "#/components/parameters/ProjectKey"
+        - $ref: "#/components/parameters/RepoSlug"
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        "200":
+          description: Commit page.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BitbucketDataCenterCommitPageDto"
+  /projects/{projectKey}/repos/{repoSlug}/branches:
+    get:
+      operationId: listDataCenterBranches
+      summary: List Bitbucket Data Center branches.
+      parameters:
+        - $ref: "#/components/parameters/ProjectKey"
+        - $ref: "#/components/parameters/RepoSlug"
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        "200":
+          description: Branch page.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BitbucketDataCenterBranchPageDto"
+components:
+  parameters:
+    Workspace:
+      name: workspace
+      in: path
+      required: true
+      schema:
+        type: string
+    ProjectKey:
+      name: projectKey
+      in: path
+      required: true
+      schema:
+        type: string
+    RepoSlug:
+      name: repoSlug
+      in: path
+      required: true
+      schema:
+        type: string
+  schemas:
+    LinkDto:
+      type: object
+      additionalProperties: true
+      properties:
+        href:
+          type: string
+    BitbucketCloudPullRequestDto:
+      type: object
+      additionalProperties: true
+      properties:
+        id:
+          oneOf:
+            - type: number
+            - type: string
+        title:
+          type: string
+        state:
+          type: string
+        links:
+          type: object
+          additionalProperties: true
+          properties:
+            html:
+              $ref: "#/components/schemas/LinkDto"
+    BitbucketCloudCommitDto:
+      type: object
+      additionalProperties: true
+      properties:
+        hash:
+          type: string
+        message:
+          type: string
+        date:
+          type: string
+        links:
+          type: object
+          additionalProperties: true
+          properties:
+            html:
+              $ref: "#/components/schemas/LinkDto"
+        author:
+          type: object
+          additionalProperties: true
+          properties:
+            raw:
+              type: string
+            user:
+              type: object
+              additionalProperties: true
+              properties:
+                display_name:
+                  type: string
+                nickname:
+                  type: string
+    BitbucketCloudBranchDto:
+      type: object
+      additionalProperties: true
+      properties:
+        name:
+          type: string
+        links:
+          type: object
+          additionalProperties: true
+          properties:
+            html:
+              $ref: "#/components/schemas/LinkDto"
+        target:
+          type: object
+          additionalProperties: true
+          properties:
+            hash:
+              type: string
+    BitbucketDataCenterPullRequestDto:
+      type: object
+      additionalProperties: true
+      properties:
+        id:
+          oneOf:
+            - type: number
+            - type: string
+        title:
+          type: string
+        state:
+          type: string
+    BitbucketDataCenterCommitDto:
+      type: object
+      additionalProperties: true
+      properties:
+        id:
+          type: string
+        displayId:
+          type: string
+        message:
+          type: string
+        authorTimestamp:
+          type: number
+        author:
+          type: object
+          additionalProperties: true
+          properties:
+            name:
+              type: string
+            displayName:
+              type: string
+            emailAddress:
+              type: string
+    BitbucketDataCenterBranchDto:
+      type: object
+      additionalProperties: true
+      properties:
+        displayId:
+          type: string
+        id:
+          type: string
+        latestCommit:
+          type: string
+    BitbucketCloudPullRequestPageDto:
+      type: object
+      additionalProperties: true
+      properties:
+        values:
+          type: array
+          items:
+            $ref: "#/components/schemas/BitbucketCloudPullRequestDto"
+    BitbucketCloudCommitPageDto:
+      type: object
+      additionalProperties: true
+      properties:
+        values:
+          type: array
+          items:
+            $ref: "#/components/schemas/BitbucketCloudCommitDto"
+    BitbucketCloudBranchPageDto:
+      type: object
+      additionalProperties: true
+      properties:
+        values:
+          type: array
+          items:
+            $ref: "#/components/schemas/BitbucketCloudBranchDto"
+    BitbucketDataCenterPullRequestPageDto:
+      type: object
+      additionalProperties: true
+      properties:
+        values:
+          type: array
+          items:
+            $ref: "#/components/schemas/BitbucketDataCenterPullRequestDto"
+    BitbucketDataCenterCommitPageDto:
+      type: object
+      additionalProperties: true
+      properties:
+        values:
+          type: array
+          items:
+            $ref: "#/components/schemas/BitbucketDataCenterCommitDto"
+    BitbucketDataCenterBranchPageDto:
+      type: object
+      additionalProperties: true
+      properties:
+        values:
+          type: array
+          items:
+            $ref: "#/components/schemas/BitbucketDataCenterBranchDto"

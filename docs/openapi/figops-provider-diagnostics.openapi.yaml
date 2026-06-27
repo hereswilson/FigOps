@@ -1,0 +1,78 @@
+openapi: 3.1.0
+info:
+  title: FigOps Provider Diagnostics
+  version: 0.1.0
+  description: >
+    Backend-ready contract for future provider diagnostics. The current plugin
+    stays backend-free, but this spec gives Orval a concrete dev-time target.
+servers:
+  - url: https://figops.example.test
+paths:
+  /provider-diagnostics/probe:
+    post:
+      operationId: probeProviderConnection
+      summary: Probe a provider connection without exposing secrets to the UI.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProviderProbeRequest"
+      responses:
+        "200":
+          description: Provider connection and capability diagnostics.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderProbeResponse"
+components:
+  schemas:
+    ProviderProbeRequest:
+      type: object
+      required:
+        - provider
+      properties:
+        provider:
+          type: string
+        baseUrl:
+          type: string
+          format: uri
+        workspace:
+          type: string
+        project:
+          type: string
+        repository:
+          type: string
+    ProviderProbeResponse:
+      type: object
+      required:
+        - provider
+        - status
+        - capabilities
+      properties:
+        provider:
+          type: string
+        status:
+          type: string
+          enum:
+            - healthy
+            - degraded
+            - unavailable
+        capabilities:
+          type: array
+          items:
+            type: object
+            required:
+              - key
+              - available
+            properties:
+              key:
+                type: string
+              available:
+                type: boolean
+              reason:
+                type: string
+        warnings:
+          type: array
+          items:
+            type: string

@@ -1,0 +1,1087 @@
+:root {
+  --figops-bg: var(--figma-color-bg, #ffffff);
+  --figops-bg-brand: var(--figma-color-bg-brand, #0d6efd);
+  --figops-bg-brand-hover: var(--figma-color-bg-brand-hover, #0b5ed7);
+  --figops-bg-hover: var(--figma-color-bg-hover, #f0f0f0);
+  --figops-bg-inverse: var(--figma-color-bg-inverse, #1e1e1e);
+  --figops-bg-secondary: var(--figma-color-bg-secondary, #f7f7f7);
+  --figops-bg-success: var(--figma-color-bg-success, #198754);
+  --figops-border: var(--figma-color-border, #d9d9d9);
+  --figops-border-danger: var(--figma-color-border-danger, #dc3545);
+  --figops-border-selected: var(--figma-color-border-selected, #0d6efd);
+  --figops-border-strong: var(--figma-color-border-strong, #b8b8b8);
+  --figops-text: var(--figma-color-text, #1e1e1e);
+  --figops-text-danger: var(--figma-color-text-danger, #b42318);
+  --figops-text-onbrand: var(--figma-color-text-onbrand, #ffffff);
+  --figops-text-secondary: var(--figma-color-text-secondary, #666666);
+  --figops-text-success: var(--figma-color-text-success, #147a3f);
+  --figops-text-warning: var(--figma-color-text-warning, #8a5a00);
+  --figops-primary-action-width: 148px;
+  --figops-workflow-control-width: 92px;
+
+  background: var(--figops-bg);
+  color: var(--figops-text);
+  color-scheme: light dark;
+  font-family:
+    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 12px;
+  scrollbar-gutter: stable;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+* {
+  min-width: 0;
+}
+
+body {
+  background: var(--figops-bg);
+  color: var(--figops-text);
+  margin: 0;
+  min-width: 360px;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  align-items: center;
+  background: var(--figops-bg-secondary);
+  border: 1px solid var(--figops-border);
+  border-radius: 6px;
+  color: var(--figops-text);
+  cursor: pointer;
+  display: inline-flex;
+  gap: 6px;
+  justify-content: center;
+  min-height: 30px;
+  padding: 0 10px;
+}
+
+button:hover:not(:disabled) {
+  background: var(--figops-bg-hover);
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--figops-border-selected);
+  outline-offset: 1px;
+  scroll-margin-bottom: 24px;
+}
+
+.button-secondary {
+  background: var(--figops-bg-secondary);
+  border-color: var(--figops-border-strong);
+  color: var(--figops-text);
+}
+
+.button-primary,
+.home-next-action button {
+  background: var(--figops-bg-brand);
+  border-color: var(--figops-border-selected);
+  color: var(--figops-text-onbrand);
+}
+
+.button-primary:hover:not(:disabled),
+.home-next-action button:hover:not(:disabled) {
+  background: var(--figops-bg-brand-hover);
+}
+
+.button-secondary:hover:not(:disabled) {
+  background: var(--figops-bg-hover);
+}
+
+.subtle-button {
+  background: var(--figops-bg-secondary);
+  border-color: var(--figops-border);
+  color: var(--figops-text);
+  justify-self: start;
+}
+
+.subtle-button:hover:not(:disabled) {
+  background: var(--figops-bg-hover);
+}
+
+input,
+select,
+textarea {
+  background: var(--figops-bg-secondary);
+  border: 1px solid var(--figops-border-strong);
+  border-radius: 6px;
+  color: var(--figops-text);
+  min-height: 32px;
+  padding: 6px 8px;
+  width: 100%;
+}
+
+textarea {
+  min-height: 112px;
+  resize: vertical;
+}
+
+label {
+  color: var(--figops-text);
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+
+h3,
+h4 {
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.app-shell {
+  background: var(--figops-bg);
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  scroll-padding-bottom: 24px;
+}
+
+.topbar {
+  align-items: center;
+  border-bottom: 1px solid var(--figops-border);
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  padding-bottom: 10px;
+}
+
+.topbar h1 {
+  font-size: 14px;
+  line-height: 1.2;
+}
+
+.topbar p,
+.muted,
+.notice {
+  color: var(--figops-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.topbar-actions {
+  align-items: center;
+  display: inline-flex;
+  gap: 6px;
+}
+
+.icon-button {
+  aspect-ratio: 1;
+  min-height: 28px;
+  padding: 0;
+  width: 28px;
+}
+
+.module-stack {
+  display: grid;
+  gap: 12px;
+}
+
+.settings-fieldset {
+  border: 0;
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  min-inline-size: 0;
+  padding: 0;
+}
+
+.app-error-notice {
+  background: var(--figops-bg);
+  border: 1px solid var(--figops-border-danger);
+  border-radius: 8px;
+  color: var(--figops-text);
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+}
+
+.app-error-notice h2 {
+  color: var(--figops-text-danger);
+  font-size: 12px;
+  line-height: 1.35;
+  margin: 0;
+}
+
+.async-activity {
+  background: var(--figops-bg-secondary);
+  border: 1px solid var(--figops-border);
+  border-radius: 6px;
+  color: var(--figops-text-secondary);
+  font-weight: 600;
+  padding: 8px 10px;
+}
+
+.panel {
+  background: var(--figops-bg);
+  border: 1px solid var(--figops-border);
+  border-radius: 6px;
+  display: grid;
+  gap: 10px;
+  padding: 10px;
+}
+
+.handoff-home-panel {
+  border: 0;
+  border-radius: 0;
+  gap: 10px;
+  padding: 8px 0 0;
+}
+
+.home-sync-summary {
+  color: var(--figops-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.handoff-home-panel .status-row {
+  align-items: center;
+  flex-direction: row;
+  justify-content: space-between;
+}
+
+.handoff-home-panel .status-row .status-badge {
+  flex: 0 1 auto;
+}
+
+.workflow-stepper-stable {
+  align-items: stretch;
+}
+
+.sr-only {
+  border: 0;
+  clip: rect(0 0 0 0);
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  padding: 0;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+.eyebrow {
+  color: var(--figops-text-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.workflow-guide {
+  background: var(--figops-bg);
+  border: 1px solid var(--figops-border);
+  border-radius: 6px;
+  display: grid;
+  gap: 10px;
+  padding: 10px;
+}
+
+.workflow-guide-compact {
+  gap: 6px;
+  padding: 8px;
+}
+
+.workflow-command-bar {
+  background: transparent;
+  border-color: var(--figops-border);
+  border-style: solid;
+  border-width: 0 0 1px;
+  border-radius: 0;
+  gap: 4px;
+  padding: 4px 0 8px;
+}
+
+.workflow-guide-header {
+  align-items: start;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.workflow-command-bar .workflow-guide-header {
+  align-items: center;
+  gap: 8px;
+}
+
+.workflow-current-stage {
+  display: grid;
+  gap: 4px;
+}
+
+.workflow-stage-title {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.workflow-guide-compact .workflow-current-stage {
+  gap: 2px;
+}
+
+.workflow-current-stage h2 {
+  font-size: 14px;
+  line-height: 1.25;
+}
+
+.workflow-guide-compact .workflow-current-stage h2 {
+  font-size: 13px;
+}
+
+.workflow-current-stage p:last-child {
+  color: var(--figops-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.workflow-guide-actions {
+  align-items: start;
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(auto-fit, minmax(var(--figops-workflow-control-width), 1fr));
+}
+
+.workflow-back-button,
+.workflow-stage-menu summary {
+  min-inline-size: var(--figops-workflow-control-width);
+  width: 100%;
+}
+
+.workflow-stage-menu {
+  position: relative;
+}
+
+.workflow-stage-menu summary {
+  align-items: center;
+  background: var(--figops-bg-secondary);
+  border: 1px solid var(--figops-border);
+  border-radius: 6px;
+  cursor: pointer;
+  display: inline-flex;
+  font-weight: 700;
+  list-style: none;
+  min-height: 30px;
+  padding: 0 10px;
+}
+
+.workflow-stage-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.workflow-stage-menu[open] summary {
+  border-color: var(--figops-border-selected);
+}
+
+.workflow-stage-menu-list {
+  background: var(--figops-bg);
+  border: 1px solid var(--figops-border);
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+  display: grid;
+  gap: 4px;
+  inline-size: min(320px, calc(100vw - 24px));
+  inset-block-start: calc(100% + 4px);
+  inset-inline-end: 0;
+  max-block-size: 360px;
+  overflow: auto;
+  padding: 6px;
+  position: absolute;
+  z-index: 5;
+}
+
+.workflow-menu-step {
+  align-items: center;
+  background: var(--figops-bg);
+  border-color: transparent;
+  color: var(--figops-text);
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 24px minmax(0, 1fr);
+  justify-content: start;
+  min-height: 42px;
+  padding: 6px;
+  text-align: left;
+  width: 100%;
+}
+
+.workflow-menu-step:hover:not(:disabled),
+.workflow-menu-step[aria-current="step"] {
+  background: var(--figops-bg-hover);
+  border-color: var(--figops-border-selected);
+}
+
+.workflow-step-label {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.workflow-step-label strong,
+.workflow-step-label small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workflow-step-label strong {
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.workflow-step-label small {
+  color: var(--figops-text-secondary);
+  font-size: 11px;
+  line-height: 1.25;
+}
+
+.workflow-progress {
+  display: grid;
+  gap: 4px;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.workflow-progress-segment {
+  background: var(--figops-bg-secondary);
+  border: 1px solid var(--figops-border);
+  border-radius: 999px;
+  min-height: 8px;
+}
+
+.workflow-progress-complete {
+  background: var(--figops-bg-brand);
+  border-color: var(--figops-border-selected);
+}
+
+.workflow-progress-current {
+  border-color: var(--figops-border-selected);
+  box-shadow: inset 0 0 0 2px var(--figops-border-selected);
+}
+
+.workflow-command-bar .workflow-progress {
+  display: none;
+}
+
+.workflow-orientation-grid {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.workflow-orientation-card {
+  background: var(--figops-bg-secondary);
+  border: 1px solid var(--figops-border);
+  border-radius: 6px;
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+}
+
+.workflow-orientation-details {
+  border-top: 1px solid var(--figops-border);
+  display: grid;
+  gap: 6px;
+  padding-top: 8px;
+}
+
+.workflow-command-bar .workflow-orientation-details {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.workflow-orientation-card p,
+.workflow-orientation-details dd {
+  color: var(--figops-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.workflow-orientation-details summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.workflow-orientation-details dl {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.workflow-orientation-details div {
+  display: grid;
+  gap: 3px;
+}
+
+.workflow-orientation-details dt {
+  font-weight: 700;
+}
+
+.workflow-orientation-details dd {
+  margin: 0;
+}
+
+.compact-disclosure {
+  background: var(--figops-bg-secondary);
+  border: 1px solid var(--figops-border);
+  border-radius: 6px;
+  display: grid;
+  gap: 8px;
+  padding: 8px;
+}
+
+.compact-disclosure summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.compact-disclosure p {
+  margin: 0;
+}
+
+.compact-disclosure[open] {
+  background: var(--figops-bg);
+}
+
+.empty-state {
+  align-items: start;
+  background: var(--figops-bg-secondary);
+  border: 1px dashed var(--figops-border-strong);
+  border-radius: 8px;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: auto minmax(0, 1fr);
+  padding: 12px;
+}
+
+.home-selection-summary,
+.home-next-action {
+  align-items: start;
+  border-top: 1px solid var(--figops-border);
+  display: grid;
+  gap: 8px;
+  grid-template-columns: auto minmax(0, 1fr);
+  padding-block: 10px;
+}
+
+.home-selection-summary {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.home-next-action {
+  align-items: center;
+}
+
+.home-next-action strong {
+  display: block;
+  margin-block-end: 2px;
+}
+
+.home-next-action button {
+  grid-column: 2;
+  inline-size: min(100%, 320px);
+  justify-self: start;
+  min-inline-size: var(--figops-primary-action-width);
+}
+
+.workflow-home-grid {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.workflow-metric {
+  background: var(--figops-bg-secondary);
+  border: 1px solid var(--figops-border);
+  border-radius: 6px;
+  display: grid;
+  gap: 4px;
+  min-height: 56px;
+  padding: 8px;
+}
+
+.progressive-details {
+  border-top: 1px solid var(--figops-border);
+  padding-top: 8px;
+}
+
+.progressive-details summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.activation-path {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.activation-current {
+  background: var(--figops-bg-secondary);
+  border: 1px solid var(--figops-border);
+  border-radius: 6px;
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 10px;
+}
+
+.activation-current h3 {
+  font-size: 12px;
+  margin: 0;
+}
+
+.activation-current dl {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.activation-current dt {
+  color: var(--figops-text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+
+.activation-current dd {
+  margin: 0;
+}
+
+.activation-path h3 {
+  font-size: 12px;
+  margin: 0;
+}
+
+.activation-path ol {
+  display: grid;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.activation-path li {
+  align-items: center;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.activation-path li[data-status="later"] {
+  color: var(--figops-text-muted);
+}
+
+.sync-drawer {
+  background: var(--figops-bg-secondary);
+  border: 1px solid var(--figops-border);
+  border-radius: 8px;
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+}
+
+.sync-entry {
+  background: var(--figops-bg);
+  border: 1px solid var(--figops-border);
+  border-radius: 6px;
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+}
+
+.panel-header,
+.status-row,
+.toolbar {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+.panel-header {
+  justify-content: space-between;
+}
+
+.toolbar {
+  flex-wrap: wrap;
+}
+
+.toolbar.split {
+  align-items: stretch;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(86px, 1fr));
+}
+
+.field-grid {
+  align-items: end;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.settings-group,
+.stack {
+  display: grid;
+  gap: 10px;
+}
+
+.diagnostic-list {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.diagnostic-item {
+  background: var(--figops-bg-secondary);
+  border: 1px solid var(--figops-border);
+  border-radius: 6px;
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+}
+
+.setup-wizard {
+  border-block-end: 1px solid var(--figops-border);
+  padding-block-end: 12px;
+}
+
+.setup-steps {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.setup-step {
+  align-items: start;
+  background: var(--figops-bg-secondary);
+  border: 1px solid var(--figops-border);
+  border-radius: 6px;
+  display: grid;
+  gap: 6px;
+  grid-template-columns: auto minmax(0, 1fr);
+  min-height: 72px;
+  padding: 8px;
+}
+
+.setup-step[aria-current="step"] {
+  border-color: var(--figops-border-selected);
+}
+
+.setup-step-number {
+  align-items: center;
+  background: var(--figops-bg);
+  border: 1px solid var(--figops-border);
+  border-radius: 999px;
+  display: inline-flex;
+  font-weight: 700;
+  height: 24px;
+  justify-content: center;
+  width: 24px;
+}
+
+.setup-step-complete .setup-step-number {
+  color: var(--figops-text-success);
+}
+
+.setup-step-needs-attention .setup-step-number {
+  color: var(--figops-text-danger);
+}
+
+.rich-text {
+  border-left: 3px solid var(--figops-border-selected);
+  color: var(--figops-text);
+  display: grid;
+  gap: 6px;
+  padding-left: 10px;
+}
+
+.dense-list {
+  display: grid;
+  gap: 4px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.token-reference {
+  align-items: center;
+  display: inline-flex;
+  gap: 6px;
+  min-width: 0;
+}
+
+.token-swatch {
+  border: 1px solid var(--figops-border-strong);
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px var(--figops-bg);
+  display: inline-block;
+  flex: 0 0 auto;
+  height: 14px;
+  width: 14px;
+}
+
+.token-swatch-empty {
+  background: var(--figops-bg-secondary);
+}
+
+.difference-group {
+  border: 0;
+  border-top: 1px solid var(--figops-border);
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  min-inline-size: 0;
+  padding-top: 8px;
+}
+
+.status-badge {
+  background: var(--figops-bg-secondary);
+  border: 1px solid var(--figops-border);
+  border-radius: 6px;
+  color: var(--figops-text-secondary);
+  display: inline-flex;
+  font-weight: 600;
+  line-height: 1.2;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 3px 6px;
+  white-space: normal;
+}
+
+.status-badge-merged {
+  color: var(--figops-text-success);
+}
+
+.status-badge-open {
+  color: var(--figops-text-warning);
+}
+
+.status-badge-abandoned {
+  color: var(--figops-text-danger);
+}
+
+.diagnostic-error,
+.notice-error {
+  color: var(--figops-text-danger);
+}
+
+.diagnostic-warning {
+  color: var(--figops-text-warning);
+}
+
+.diagnostic-info,
+.notice-status {
+  color: var(--figops-text-secondary);
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+caption {
+  font-weight: 700;
+  padding-block-end: 6px;
+  text-align: left;
+}
+
+th,
+td {
+  border-top: 1px solid var(--figops-border);
+  padding: 6px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.meter-block {
+  display: grid;
+  gap: 6px;
+}
+
+.meter {
+  appearance: none;
+  background: var(--figops-bg-secondary);
+  border: 0;
+  border-radius: 6px;
+  height: 8px;
+  overflow: hidden;
+  width: 100%;
+}
+
+.meter span {
+  background: var(--figops-bg-success);
+  display: block;
+  height: 100%;
+}
+
+.meter::-webkit-progress-bar {
+  background: var(--figops-bg-secondary);
+}
+
+.meter::-webkit-progress-value {
+  background: var(--figops-bg-success);
+}
+
+.meter::-moz-progress-bar {
+  background: var(--figops-bg-success);
+}
+
+.code-preview {
+  background: var(--figops-bg-inverse);
+  border-radius: 6px;
+  color: var(--figops-text-onbrand);
+  min-height: 160px;
+  overflow: auto;
+  padding: 10px;
+  white-space: pre-wrap;
+}
+
+.docs-preview {
+  max-height: 220px;
+  min-height: 96px;
+}
+
+.storybook-preview-frame {
+  aspect-ratio: 16 / 10;
+  background: var(--figops-bg-secondary);
+  border: 1px solid var(--figops-border);
+  border-radius: 6px;
+  width: 100%;
+}
+
+.qa-stage {
+  aspect-ratio: 4 / 3;
+  background: var(--figops-bg-secondary);
+  border: 1px solid var(--figops-border);
+  border-radius: 8px;
+  overflow: hidden;
+  position: relative;
+}
+
+.qa-stage iframe,
+.ghost-overlay-button {
+  border: 0;
+  height: 100%;
+  left: 0;
+  position: absolute;
+  top: 0;
+  width: 100%;
+}
+
+.ghost-overlay-button {
+  background: transparent;
+  cursor: move;
+  min-height: 0;
+  padding: 0;
+  touch-action: none;
+}
+
+.ghost-overlay-button:hover:not(:disabled) {
+  background: transparent;
+}
+
+.ghost-overlay-button img {
+  height: 100%;
+  width: 100%;
+  cursor: move;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (max-width: 520px) {
+  body {
+    min-width: 0;
+  }
+
+  .topbar,
+  .panel-header,
+  .status-row {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .topbar-actions,
+  .toolbar {
+    flex-wrap: wrap;
+  }
+
+  .workflow-home-grid,
+  .workflow-guide-header,
+  .workflow-orientation-grid,
+  .field-grid,
+  .setup-steps,
+  .toolbar.split {
+    grid-template-columns: 1fr;
+  }
+
+  .workflow-back-button,
+  .workflow-stage-menu summary {
+    justify-content: center;
+    width: 100%;
+  }
+
+  .home-next-action button {
+    grid-column: 1 / -1;
+    inline-size: 100%;
+    justify-self: stretch;
+  }
+
+  .workflow-stage-menu-list {
+    inline-size: 100%;
+    inset-inline-end: auto;
+    position: static;
+  }
+
+  .workflow-command-bar .workflow-guide-header {
+    align-items: center;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .setup-step {
+    min-height: auto;
+  }
+}
