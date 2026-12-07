@@ -227,10 +227,10 @@ describe("TanStack Query option factories", () => {
     );
 
     expect(options.queryKey).toEqual(
-      figOpsQueryKeys.implementationIntake.workbench(
+      [...figOpsQueryKeys.implementationIntake.workbench(
         "jsx",
         implementationSourceFingerprint(source)
-      )
+      ), "ui-source", implementationSourceFingerprint(JSON.stringify(designAst))]
     );
     expect(JSON.stringify(options.queryKey)).not.toContain(source);
     expect(options.enabled).toBe(false);
@@ -330,10 +330,10 @@ describe("TanStack Query option factories", () => {
     );
 
     expect(options.queryKey).toEqual(
-      figOpsQueryKeys.implementationIntake.comparison(
+      [...figOpsQueryKeys.implementationIntake.comparison(
         "jsx",
         implementationSourceFingerprint(source)
-      )
+      ), "ui-source", implementationSourceFingerprint(JSON.stringify(designAst))]
     );
     expect(JSON.stringify(options.queryKey)).not.toContain(source);
     expect(options.enabled).toBe(false);

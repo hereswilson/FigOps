@@ -50,6 +50,11 @@ export const selectTestLanes = (files) => {
   };
 
   files.forEach((file) => {
+    if (file.startsWith("src/") || /^packages\/[^/]+\/src\//.test(file)) {
+      lanes.add("behavior");
+      addScript("test", file);
+    }
+
     if (
       file.startsWith("apps/api/") ||
       file.startsWith("packages/contracts/") ||

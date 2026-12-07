@@ -1,4 +1,4 @@
-import { createNodeSnapshot } from "@core/figma/createSelectionSnapshot";
+import { createSelectionSnapshotFromNodesAsync } from "@core/figma/createSelectionSnapshot";
 import { handlePluginBridgeMessage, isPluginBridgeRequest } from "@core/plugin-bridge/handlePluginBridgeMessage";
 import { FigmaClientStorageProvider } from "@modules/settings-management/Infrastructure/FigmaClientStorageProvider";
 import { GenerateSnippetQuery, type GeneratedSnippet } from "@modules/code-generation/PublicAPI";
@@ -84,10 +84,7 @@ export const bootFigOpsPlugin = async (): Promise<void> => {
     const framework =
       language === "TYPESCRIPT" ? "reactJsx" : language.toLowerCase() === "vue" ? "vue" : undefined;
     const generated = await mediator.send(
-      new GenerateSnippetQuery(framework, {
-        selectedNodeIds: [node.id],
-        nodes: [createNodeSnapshot(node)]
-      })
+      new GenerateSnippetQuery(framework, await createSelectionSnapshotFromNodesAsync([node]))
     );
 
     return [

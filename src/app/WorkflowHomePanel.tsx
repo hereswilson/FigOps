@@ -1,4 +1,12 @@
-import { ArrowRight, Home, RefreshCw } from "lucide-react";
+import {
+  ArrowRight,
+  CircleAlert,
+  CircleCheck,
+  CircleDashed,
+  Home,
+  PackageCheck,
+  RefreshCw
+} from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { emptySelectionSnapshot } from "@core/figma/SelectionSnapshot";
 import type { PluginBridgeClient } from "@core/plugin-bridge/PluginBridge";
@@ -7,7 +15,9 @@ import { useOutboxReadModel } from "./useOutboxReadModel";
 import {
   buildWorkflowHomeModel,
   selectedNodeIdFrom,
-  type WorkflowHomeActionTarget
+  type WorkflowHomeActionTarget,
+  type WorkflowHomeReadinessStatus,
+  type WorkflowHomeStatusItem
 } from "./workflowHomeModel";
 import {
   workflowLinkedTaskQueryOptions,
@@ -76,6 +86,28 @@ export const HandoffHomePanel = ({
           {model.nextAction.label}
         </button>
       </section>
+      <ul aria-label="Handoff readiness" className="home-readiness-list">
+        {model.readinessItems.map((item) => (
+          <WorkflowHomeReadinessItem item={item} key={item.id} />
+        ))}
+      </ul>
+      <section aria-label="Handoff package readiness" className="home-package-preview">
+        <div className="home-package-header">
+          <PackageCheck size={18} />
+          <div>
+            <div className="status-row">
+              <h3>{model.packagePreview.title}</h3>
+              <span className="status-badge">{model.packagePreview.statusLabel}</span>
+            </div>
+            <p>{model.packagePreview.summary}</p>
+          </div>
+        </div>
+        <ul aria-label="Package contents" className="package-preview-list">
+          {model.packageItems.map((item) => (
+            <WorkflowHomeReadinessItem item={item} key={item.id} />
+          ))}
+        </ul>
+      </section>
       <details className="progressive-details" data-testid="handoff-home-status-details">
         <summary>Status snapshot</summary>
         <div className="workflow-home-grid">
@@ -120,6 +152,33 @@ const WorkflowHomeMetric = ({
     {detail ? <span className="muted">{detail}</span> : null}
   </div>
 );
+
+const WorkflowHomeReadinessItem = ({ item }: { readonly item: WorkflowHomeStatusItem }) => (
+  <li data-status={item.status}>
+    <WorkflowHomeStatusIcon status={item.status} />
+    <div>
+      <span>{item.label}</span>
+      <p>{item.detail}</p>
+    </div>
+    <span className="status-badge">{item.statusLabel}</span>
+  </li>
+);
+
+const WorkflowHomeStatusIcon = ({
+  status
+}: {
+  readonly status: WorkflowHomeReadinessStatus;
+}) => {
+  if (status === "needs-attention") {
+    return <CircleAlert aria-hidden="true" size={16} />;
+  }
+
+  if (status === "waiting") {
+    return <CircleDashed aria-hidden="true" size={16} />;
+  }
+
+  return <CircleCheck aria-hidden="true" size={16} />;
+};
 
 const isWorkflowTarget = (
   target: WorkflowHomeActionTarget

@@ -610,6 +610,92 @@ h4 {
   min-inline-size: var(--figops-primary-action-width);
 }
 
+.home-readiness-list,
+.package-preview-list {
+  display: grid;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.home-readiness-list {
+  border-top: 1px solid var(--figops-border);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding-top: 10px;
+}
+
+.home-readiness-list li,
+.package-preview-list li {
+  align-items: start;
+  display: grid;
+  gap: 7px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  min-block-size: 38px;
+  min-inline-size: 0;
+}
+
+.home-readiness-list li > svg,
+.package-preview-list li > svg {
+  margin-block-start: 2px;
+}
+
+.home-readiness-list li[data-status="needs-attention"] > svg,
+.package-preview-list li[data-status="needs-attention"] > svg {
+  color: var(--figops-text-warning);
+}
+
+.home-readiness-list li[data-status="ready"] > svg,
+.home-readiness-list li[data-status="clear"] > svg,
+.package-preview-list li[data-status="ready"] > svg,
+.package-preview-list li[data-status="clear"] > svg {
+  color: var(--figops-text-success);
+}
+
+.home-readiness-list li[data-status="waiting"] > svg,
+.package-preview-list li[data-status="waiting"] > svg {
+  color: var(--figops-text-muted);
+}
+
+.home-readiness-list li span:first-child,
+.package-preview-list li span:first-child {
+  display: block;
+  font-weight: 700;
+}
+
+.home-readiness-list li p,
+.home-package-preview p,
+.package-preview-list li p {
+  margin: 0;
+}
+
+.home-package-preview {
+  border-top: 1px solid var(--figops-border);
+  display: grid;
+  gap: 8px;
+  padding-top: 10px;
+}
+
+.home-package-header {
+  align-items: start;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.home-package-header > svg {
+  color: var(--figops-text-secondary);
+  margin-block-start: 2px;
+}
+
+.package-preview-list {
+  background: var(--figops-bg-secondary);
+  border: 1px solid var(--figops-border);
+  border-radius: 6px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 8px;
+}
+
 .workflow-home-grid {
   display: grid;
   gap: 8px;
@@ -1052,10 +1138,17 @@ td {
   .workflow-home-grid,
   .workflow-guide-header,
   .workflow-orientation-grid,
+  .home-readiness-list,
+  .package-preview-list,
   .field-grid,
   .setup-steps,
   .toolbar.split {
     grid-template-columns: 1fr;
+  }
+
+  .package-preview-list li + li {
+    border-top: 1px solid var(--figops-border);
+    padding-top: 6px;
   }
 
   .workflow-back-button,

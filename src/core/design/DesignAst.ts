@@ -26,6 +26,7 @@ export interface DesignAstNodeBase {
 export interface DesignComponentNode extends DesignAstNodeBase {
   readonly kind: "component";
   readonly component: DesignComponentIdentity;
+  readonly layout?: DesignLayout;
 }
 
 export interface DesignElementNode extends DesignAstNodeBase {

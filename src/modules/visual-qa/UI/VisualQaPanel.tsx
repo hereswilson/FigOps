@@ -2,6 +2,7 @@ import { Camera, RefreshCw, Send } from "lucide-react";
 import { useDebouncedValue, useThrottledCallback } from "@tanstack/react-pacer";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useReducer, useRef } from "react";
+import { isAppError } from "@core/errors/AppError";
 import type { PluginBridgeClient } from "@core/plugin-bridge/PluginBridge";
 import { figOpsQueryKeys } from "@core/ui/queryKeys";
 import type { OverlayState, VisualBaselineApprovalSummary } from "../PublicAPI/contracts";
@@ -28,7 +29,6 @@ interface VisualQaPanelProps {
 interface VisualQaPanelState {
   readonly approvedPreviewUrl: string;
   readonly baselineComment: string;
-  readonly baselineSummary: VisualBaselineApprovalSummary | null;
   readonly message: string;
   readonly messageTone: "error" | "status";
   readonly url: string;
@@ -42,7 +42,6 @@ type VisualQaPanelAction = {
 const initialVisualQaPanelState: VisualQaPanelState = {
   approvedPreviewUrl: "http://localhost:5000",
   baselineComment: "",
-  baselineSummary: null,
   message: "",
   messageTone: "status",
   url: "http://localhost:5000"
@@ -61,13 +60,18 @@ const visualQaPanelReducer = (
 export const VisualQaPanel = ({ bridge }: VisualQaPanelProps) => {
   const queryClient = useQueryClient();
   const [state, dispatch] = useReducer(visualQaPanelReducer, initialVisualQaPanelState);
-  const { approvedPreviewUrl, baselineComment, baselineSummary, message, messageTone, url } =
+  const { approvedPreviewUrl, baselineComment, message, messageTone, url } =
     state;
   const patchState = (patch: Partial<VisualQaPanelState>) => dispatch({ type: "patch", patch });
   const [debouncedPreviewUrl] = useDebouncedValue(approvedPreviewUrl, { wait: 150 });
   const dragStart = useRef<OverlayDragState | null>(null);
   const overlayQuery = useQuery(captureOverlayQueryOptions(bridge));
   const overlay = overlayQuery.data;
+  const baselineSummaryQuery = useQuery({
+    queryKey: figOpsQueryKeys.visualQa.baselineSummary,
+    queryFn: () => bridge.send(new GetVisualBaselineSummaryQuery())
+  });
+  const baselineSummary = baselineSummaryQuery.data;
 
   const setOverlayCache = (nextOverlay: OverlayState) => {
     queryClient.setQueryData(figOpsQueryKeys.visualQa.overlay, nextOverlay);
@@ -118,9 +122,10 @@ export const VisualQaPanel = ({ bridge }: VisualQaPanelProps) => {
           overlayState: overlay
         })
       ),
-    onError: () => {
+    onError: (error) => {
       patchState({
-        message: "Visual mismatch could not be recorded.",
+        message: isAppError(error) && error.code.startsWith("visualQa.")
+          ? error.message : "Visual mismatch could not be recorded.",
         messageTone: "error"
       });
     },
@@ -129,7 +134,7 @@ export const VisualQaPanel = ({ bridge }: VisualQaPanelProps) => {
       void queryClient.invalidateQueries({
         queryKey: figOpsQueryKeys.task.auditTimeline("current-file")
       });
-      patchState({ message: "Visual mismatch recorded.", messageTone: "status" });
+      patchState({ message: "Visual mismatch comment sent.", messageTone: "status" });
     }
   });
   const approveBaselineMutation = useMutation({
@@ -156,7 +161,6 @@ export const VisualQaPanel = ({ bridge }: VisualQaPanelProps) => {
         queryKey: figOpsQueryKeys.visualQa.baselineSummary
       });
       patchState({
-        baselineSummary: summary,
         message: "Visual baseline decision saved.",
         messageTone: "status"
       });
@@ -366,7 +370,8 @@ export const VisualQaPanel = ({ bridge }: VisualQaPanelProps) => {
         )}
       </div>
 
-      {baselineSummary ? <VisualBaselineSummaryView summary={baselineSummary} /> : null}
+      {baselineSummary && (baselineSummary.accepted > 0 || baselineSummary.rejected > 0)
+        ? <VisualBaselineSummaryView summary={baselineSummary} /> : null}
       <p
         aria-label="Visual QA feedback"
         aria-live={messageTone === "error" ? "assertive" : "polite"}

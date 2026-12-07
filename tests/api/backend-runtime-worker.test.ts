@@ -18,7 +18,7 @@ describe("backend Worker runtime entrypoint", () => {
           figmaFileKey: "AbCdEfGhIjKlMnOpQrStUv",
           pluginVersion: "0.1.0"
         }),
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", authorization: "Bearer plugin-api-token" },
         method: "POST"
       }),
       env
@@ -39,10 +39,10 @@ describe("backend Worker runtime entrypoint", () => {
           figmaUserId: "user-123",
           figmaFileKey: "AbCdEfGhIjKlMnOpQrStUv"
         }),
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", authorization: "Bearer plugin-api-token" },
         method: "POST"
       }),
-      {}
+      { FIGOPS_PLUGIN_API_TOKEN: "plugin-api-token" }
     );
 
     expect(response.status).toBe(501);
@@ -54,6 +54,7 @@ describe("backend Worker runtime entrypoint", () => {
 });
 
 const fakeCloudflareEnv = (): {
+  readonly FIGOPS_PLUGIN_API_TOKEN: string;
   readonly PLUGIN_SESSIONS_KV: CloudflareKvNamespace;
   readonly USAGE_D1: CloudflareD1Database;
   readonly GENERATED_ASSETS_R2: CloudflareR2Bucket;
@@ -61,6 +62,7 @@ const fakeCloudflareEnv = (): {
   const run = vi.fn(async () => ({ success: true }));
   const bind = vi.fn(() => ({ run }));
   return {
+    FIGOPS_PLUGIN_API_TOKEN: "plugin-api-token",
     PLUGIN_SESSIONS_KV: {
       get: vi.fn(async () => null),
       put: vi.fn(async () => undefined)

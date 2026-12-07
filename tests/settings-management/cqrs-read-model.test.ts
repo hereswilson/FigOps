@@ -8,6 +8,27 @@ import {
 } from "@modules/settings-management";
 
 describe("settings-management CQRS read models", () => {
+  it("exposes only confirmed source-control credentials for a partial choice", async () => {
+    const repository = new ClientStorageSettingsRepository(new InMemoryStorageProvider());
+    await repository.save({
+      ...createDefaultSettings(),
+      issueTrackerSelectionConfirmed: false,
+      sourceControlSelectionConfirmed: true,
+      activeSourceControl: "github"
+    });
+
+    const readModel = await new GetSettingsPanelReadModelHandler(repository, { publish: vi.fn() } as any)
+      .handle(new GetSettingsPanelReadModelQuery());
+
+    expect(readModel.settings).toMatchObject({
+      providerSelectionConfigured: false,
+      issueTrackerSelectionConfirmed: false,
+      sourceControlSelectionConfirmed: true
+    });
+    expect(readModel.credentialSections.map((section) => section.provider))
+      .toEqual(["github", "confluence"]);
+  });
+
   it("returns a settings panel read model without the UI parsing storage state", async () => {
     const repository = new ClientStorageSettingsRepository(new InMemoryStorageProvider());
     const settings = {

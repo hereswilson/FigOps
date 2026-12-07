@@ -68,6 +68,11 @@ const visiblePrimaryButtons = () =>
     .getAllByRole("button")
     .filter((button) => !button.classList.contains("button-secondary"));
 
+const chooseAzureWithoutSourceControl = () => {
+  fireEvent.change(screen.getByLabelText("Issue Tracker"), { target: { value: "azure-devops" } });
+  fireEvent.change(screen.getByLabelText("Source Control"), { target: { value: "none" } });
+};
+
 describe("settings progressive disclosure", () => {
   it("starts with only the active provider-selection step content prominent", async () => {
     renderSettingsPanel(createSettingsBridge());
@@ -94,6 +99,59 @@ describe("settings progressive disclosure", () => {
 
     expect(within(activeStep).getByLabelText("Issue Tracker")).toHaveValue("");
     expect(within(activeStep).getByLabelText("Source Control")).toHaveValue("");
+    expect(screen.getByRole("button", { name: "Next setup step" })).toBeDisabled();
+  });
+
+  it.each([
+    ["Issue Tracker", "jira-cloud", "Source Control"],
+    ["Source Control", "github", "Issue Tracker"]
+  ])("keeps %s independent and focused until both provider choices are made", async (label, value, otherLabel) => {
+    renderSettingsPanel(createSettingsBridge());
+
+    const select = await screen.findByLabelText(label);
+    select.focus();
+    fireEvent.change(select, { target: { value } });
+
+    expect(screen.getByRole("region", { name: "Choose providers setup" })).toBeVisible();
+    expect(select).toHaveFocus();
+    expect(select).toHaveValue(value);
+    expect(screen.getByLabelText(otherLabel)).toHaveValue("");
+    expect(screen.getByRole("button", { name: "Next setup step" })).toBeDisabled();
+    expect(screen.getByRole("listitem", { name: "1 Choose providers needs attention" }))
+      .toHaveAttribute("aria-current", "step");
+    expect(screen.queryByRole("region", { name: "Azure DevOps credentials" }))
+      .not.toBeInTheDocument();
+  });
+
+  it("advances explicitly to Jira credentials without activating default Azure source control", async () => {
+    const bridge = createSettingsBridge();
+    renderSettingsPanel(bridge);
+
+    fireEvent.change(await screen.findByLabelText("Issue Tracker"), {
+      target: { value: "jira-cloud" }
+    });
+    fireEvent.change(screen.getByLabelText("Source Control"), { target: { value: "none" } });
+
+    expect(screen.getByRole("region", { name: "Choose providers setup" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Next setup step" }));
+
+    expect(screen.getByRole("region", { name: "Add credentials setup" })).toBeVisible();
+    expect(screen.getByRole("region", { name: "Jira Cloud credentials" })).toBeVisible();
+    expect(screen.queryByRole("region", { name: "Azure DevOps credentials" }))
+      .not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Run diagnostics" }));
+
+    await waitFor(() => expect(bridge.send).toHaveBeenCalledWith(expect.objectContaining({
+      type: "settings.runConnectionDiagnostics",
+      target: "issueTracker",
+      settings: expect.objectContaining({
+        activeIssueTracker: "jira-cloud",
+        activeSourceControl: "none",
+        issueTrackerSelectionConfirmed: true,
+        sourceControlSelectionConfirmed: true,
+        providerSelectionConfigured: true
+      })
+    })));
   });
 
   it("shows one primary setup action for the current step", async () => {
@@ -122,6 +180,7 @@ describe("settings progressive disclosure", () => {
       })
     ).not.toBeInTheDocument();
 
+    chooseAzureWithoutSourceControl();
     fireEvent.click(screen.getByRole("button", { name: "Next setup step" }));
 
     const wizard = screen.getByRole("region", { name: "Setup wizard" });
@@ -138,6 +197,7 @@ describe("settings progressive disclosure", () => {
     expect(advancedDetails).not.toHaveAttribute("open");
     expect(screen.queryByLabelText("Component Dictionary Map")).not.toBeInTheDocument();
 
+    chooseAzureWithoutSourceControl();
     fireEvent.click(screen.getByRole("button", { name: "Next setup step" }));
     fireEvent.click(screen.getByRole("button", { name: "Run diagnostics" }));
 
@@ -155,9 +215,8 @@ describe("settings progressive disclosure", () => {
     renderSettingsPanel(createSettingsBridge());
 
     await screen.findByLabelText("Issue Tracker");
-    fireEvent.change(screen.getByLabelText("Issue Tracker"), {
-      target: { value: "azure-devops" }
-    });
+    chooseAzureWithoutSourceControl();
+    fireEvent.click(screen.getByRole("button", { name: "Next setup step" }));
 
     const credentialsStep = await screen.findByRole("region", {
       name: "Add credentials setup"
@@ -184,6 +243,7 @@ describe("settings progressive disclosure", () => {
     renderSettingsPanel(bridge);
 
     await screen.findByLabelText("Issue Tracker");
+    chooseAzureWithoutSourceControl();
     fireEvent.click(await screen.findByRole("button", { name: "Next setup step" }));
     fireEvent.click(screen.getByRole("button", { name: "Run diagnostics" }));
 

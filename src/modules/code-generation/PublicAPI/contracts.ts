@@ -60,6 +60,7 @@ export interface DesignAstNodeBase {
 export interface DesignComponentNode extends DesignAstNodeBase {
   readonly kind: "component";
   readonly component: DesignComponentIdentity;
+  readonly layout?: DesignLayout;
 }
 
 export interface DesignElementNode extends DesignAstNodeBase {
@@ -422,4 +423,12 @@ export interface HandoffPreparationReadModel {
   readonly tokenRemapIntents?: readonly TokenRemapIntent[];
   readonly livingTokenDocumentation?: HandoffDocumentationPreview;
   readonly designSystemReleaseDocumentation?: HandoffDocumentationPreview;
+}
+
+export interface LocalPreviewHandoffPackageResponse {
+  readonly assetKey?: string;
+  readonly detail: string;
+  readonly jobId?: string;
+  readonly statusLabel: "Saved locally";
+  readonly usageEventId: string;
 }

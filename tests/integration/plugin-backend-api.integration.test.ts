@@ -7,12 +7,14 @@ import { createApiHandler } from "@figops/api/Presentation/ApiRouter";
 describe("plugin backend API integration", () => {
   it("uses shared contracts to create plugin sessions against the API handler", async () => {
     const handleRequest = createApiHandler({
+      requiredBearerToken: "plugin-api-token",
       projectRepository: new InMemoryProjectRepository(),
       backendStateRepository: new InMemoryBackendStateRepository(),
       createSessionId: () => "session_01hzzzzzzzzzzzzzzzzzzzzzzz",
       now: () => new Date("2026-06-05T12:00:00.000Z")
     });
     const client = createPluginBackendClient({
+      authToken: "plugin-api-token",
       baseUrl: "https://api.figops.test/",
       fetch: handleRequest
     });

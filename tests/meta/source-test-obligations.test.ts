@@ -25,6 +25,13 @@ interface SourceTestObligation {
 }
 
 const indirectSourceTestObligations = {
+  "src/app/composition/DesignComparisonHistory.ts": {
+    lanes: ["composition", "integration", "resilience", "runtime"],
+    testPaths: [
+      "tests/app/design-comparison-history.test.ts",
+      "tests/integration/implementation-composition-history.integration.test.ts"
+    ]
+  },
   "src/app/composition/taskProviders/CoreProviderBundles.ts": {
     lanes: ["composition", "integration"],
     testPaths: ["tests/app/composition.test.ts", "tests/app/mediator-setup.test.ts"]
@@ -250,6 +257,29 @@ const indirectSourceTestObligations = {
   "src/modules/implementation-intake/Application/ComponentWorkbenchHandlers.ts": {
     lanes: ["application", "integration", "ui"],
     testPaths: ["tests/app/mediator-setup.test.ts", "tests/ui/competitive-productization.test.tsx"]
+  },
+  "src/modules/implementation-intake/Application/SaveDesignComparisonBaselineHandler.ts": {
+    lanes: ["application", "integration"],
+    testPaths: ["tests/integration/implementation-composition-history.integration.test.ts"]
+  },
+  "src/modules/implementation-intake/Domain/DesignComparisonHistory.ts": {
+    lanes: ["domain", "contract", "resilience"],
+    testPaths: [
+      "tests/app/design-comparison-history.test.ts",
+      "tests/implementation-intake/design-comparison-history.test.ts",
+      "tests/integration/implementation-composition-history.integration.test.ts"
+    ]
+  },
+  "src/modules/implementation-intake/Infrastructure/StorageBackedImplementationApprovalIntentRepository.ts": {
+    lanes: ["integration", "resilience", "security"],
+    testPaths: [
+      "tests/integration/approval-storage-safety.integration.test.ts",
+      "tests/integration/qa-approval-persistence.integration.test.ts"
+    ]
+  },
+  "src/modules/implementation-intake/Infrastructure/StorageBackedDesignComparisonHistory.ts": {
+    lanes: ["integration", "resilience", "security"],
+    testPaths: ["tests/app/design-comparison-history.test.ts", "tests/integration/implementation-composition-history.integration.test.ts"]
   },
   "src/modules/implementation-intake/Domain/ImplementationAst.ts": {
     lanes: ["domain", "performance"],
@@ -536,6 +566,13 @@ const indirectSourceTestObligations = {
   "src/modules/visual-qa/Application/VisualBaselineHandlers.ts": {
     lanes: ["application", "integration", "ui"],
     testPaths: ["tests/app/mediator-setup.test.ts", "tests/ui/competitive-productization.test.tsx"]
+  },
+  "src/modules/visual-qa/Infrastructure/StorageBackedVisualBaselineApprovalRepository.ts": {
+    lanes: ["integration", "resilience", "security"],
+    testPaths: [
+      "tests/integration/approval-storage-safety.integration.test.ts",
+      "tests/integration/qa-approval-persistence.integration.test.ts"
+    ]
   },
   "src/modules/visual-qa/Domain/VisualDiff.ts": {
     lanes: ["domain", "performance"],

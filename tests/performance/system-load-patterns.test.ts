@@ -18,6 +18,7 @@ describe("system load pattern budgets", () => {
     const handleRequest = createApiHandler({
       projectRepository: new InMemoryProjectRepository(),
       backendStateRepository,
+      requiredBearerToken: "plugin-api-token",
       now: () => new Date("2026-06-05T12:00:00.000Z")
     });
     const budget: TailLatencyBudget = { p50Ms: 80, p95Ms: 140, p99Ms: 220 };
@@ -60,6 +61,7 @@ describe("system load pattern budgets", () => {
     const createSpy = vi.spyOn(projectRepository, "create");
     const handleRequest = createApiHandler({
       projectRepository,
+      requiredBearerToken: "plugin-api-token",
       maxRequestBodyBytes: 64
     });
     const body = JSON.stringify({
@@ -77,6 +79,7 @@ describe("system load pattern budgets", () => {
               new Request(`https://api.figops.test${apiRoutes.projects}`, {
                 body,
                 headers: {
+                  authorization: "Bearer plugin-api-token",
                   "content-length": String(new TextEncoder().encode(body).byteLength),
                   "content-type": "application/json"
                 },
@@ -116,6 +119,7 @@ describe("system load pattern budgets", () => {
     const handleRequest = createApiHandler({
       projectRepository: new InMemoryProjectRepository(),
       backendStateRepository,
+      requiredBearerToken: "plugin-api-token",
       createJobId: () => `job_recovery_${enqueuedJobs.length.toString().padStart(4, "0")}`,
       createAssetKey: () => `assets/recovery-${enqueuedJobs.length}.json`,
       workQueue,
@@ -146,7 +150,8 @@ describe("system load pattern budgets", () => {
 
         const statusResponse = await handleRequest(
           new Request(
-            `https://api.figops.test${apiRoutes.backendJobs}/${syncEnvelope.data.jobId}`
+            `https://api.figops.test${apiRoutes.backendJobs}/${syncEnvelope.data.jobId}`,
+            { headers: { authorization: "Bearer plugin-api-token" } }
           )
         );
         expect(statusResponse.status).toBe(200);
@@ -187,7 +192,7 @@ const seedSession = (repository: InMemoryBackendStateRepository) =>
 const jsonRequest = (path: string, body: unknown): Request =>
   new Request(`https://api.figops.test${path}`, {
     body: JSON.stringify(body),
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", authorization: "Bearer plugin-api-token" },
     method: "POST"
   });
 

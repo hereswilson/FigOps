@@ -12,8 +12,14 @@ export const ImplementationIntakeMessageTypes = {
   compareImplementation: "implementationIntake.compareImplementation",
   getComponentWorkbench: "implementationIntake.getComponentWorkbench",
   approveDesignUpdate: "implementationIntake.approveDesignUpdate",
+  saveDesignComparisonBaseline: "implementationIntake.saveDesignComparisonBaseline",
   implementationCompared: "implementationIntake.implementationCompared"
 } as const;
+
+export class SaveDesignComparisonBaselineCommand implements Command<void> {
+  readonly type = ImplementationIntakeMessageTypes.saveDesignComparisonBaseline;
+  readonly __response?: void;
+}
 
 export class CompareImplementationQuery implements Query<ImplementationComparisonResult> {
   readonly type = ImplementationIntakeMessageTypes.compareImplementation;

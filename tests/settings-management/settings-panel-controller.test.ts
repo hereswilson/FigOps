@@ -63,7 +63,7 @@ describe("settings panel controller", () => {
   });
 
   it("uses explicit steps for provider changes and diagnostics runs", () => {
-    expect(setupStepIndexAfterProviderChange()).toBe(1);
+    expect(setupStepIndexAfterProviderChange()).toBe(0);
     expect(setupStepIndexAfterDiagnosticsRun()).toBe(2);
   });
 });

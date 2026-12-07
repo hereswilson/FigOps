@@ -30,6 +30,10 @@ describe("codegen progressive disclosure", () => {
     expect(within(handoff).getByText("2 package files")).toBeInTheDocument();
     expect(within(handoff).getByRole("button", { name: "Copy snippet" }))
       .toBeInTheDocument();
+    expect(within(handoff).queryByRole("button", { name: "Save local preview" }))
+      .not.toBeInTheDocument();
+    expect(within(handoff).getByText("Local preview autosaves on this device. Team history needs backend deployment."))
+      .toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Analyze selection" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Copy" })).toBeInTheDocument();
 
@@ -120,6 +124,81 @@ describe("codegen progressive disclosure", () => {
       .toBeInTheDocument();
   });
 
+  it("autosaves the analyzed handoff package to local preview without claiming team sync", async () => {
+    const bridge = createHandoffBridge();
+    renderCodeGenerationPanel(bridge);
+
+    await waitFor(() => expect(screen.getByLabelText("Framework")).toHaveValue("plainRazor"));
+    fireEvent.click(screen.getByRole("button", { name: "Analyze selection" }));
+
+    const feedback = await screen.findByRole("status", { name: "Code generation feedback" });
+    await waitFor(() => expect(feedback).toHaveTextContent("Local preview saved on this device."));
+    expect(feedback).not.toHaveTextContent(/team|shared|deployed/i);
+    await waitFor(() =>
+      expect(bridge.send).toHaveBeenCalledWith(
+        expect.objectContaining({
+          artifactText: expect.stringContaining("Ready to share with engineering."),
+          fileName: "handoff-preview.md",
+          payloadSummary: "Handoff package 82% ready with 2 package files.",
+          targetProvider: "github",
+          type: "codegen.saveLocalPreviewHandoffPackage"
+        })
+      )
+    );
+  });
+
+  it("generates a snippet and autosaves the latest local preview draft", async () => {
+    const bridge = createCodegenActionBridge({
+      generate: async () => ({
+        title: "Generated button",
+        language: "RAZOR",
+        framework: "plainRazor",
+        code: "<Button />",
+        fileExtension: ".razor",
+        imports: [],
+        sourceNodeIds: ["button"]
+      })
+    });
+    renderCodeGenerationPanel(bridge);
+
+    await waitFor(() => expect(screen.getByLabelText("Framework")).toHaveValue("plainRazor"));
+    fireEvent.click(screen.getByRole("button", { name: "Generate" }));
+
+    expect(await screen.findByText("<Button />")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(bridge.send).toHaveBeenCalledWith(
+        expect.objectContaining({ type: "codegen.saveLocalPreviewHandoffPackage" })
+      )
+    );
+    expect(screen.getByRole("status", { name: "Code generation feedback" }))
+      .toHaveTextContent("Local preview saved on this device.");
+  });
+
+  it("keeps the generated snippet when local preview preparation fails", async () => {
+    renderCodeGenerationPanel(createCodegenActionBridge({
+      analyze: async () => {
+        throw new Error("token=secret-handoff-prep");
+      },
+      generate: async () => ({
+        title: "Generated button",
+        language: "RAZOR",
+        framework: "plainRazor",
+        code: "<Button />",
+        fileExtension: ".razor",
+        imports: [],
+        sourceNodeIds: ["button"]
+      })
+    }));
+
+    await waitFor(() => expect(screen.getByLabelText("Framework")).toHaveValue("plainRazor"));
+    fireEvent.click(screen.getByRole("button", { name: "Generate" }));
+
+    expect(await screen.findByText("<Button />")).toBeInTheDocument();
+    const feedback = await screen.findByRole("status", { name: "Code generation feedback" });
+    expect(feedback).toHaveTextContent("Snippet generated. Local preview could not be prepared.");
+    expect(feedback).not.toHaveTextContent("secret-handoff-prep");
+  });
+
   it("reports unavailable clipboard for snippet copy actions", async () => {
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
@@ -182,7 +261,7 @@ describe("codegen progressive disclosure", () => {
 
     expect(
       await screen.findByRole("status", { name: "Code generation feedback" })
-    ).toHaveTextContent("Snippet generated.");
+    ).toHaveTextContent("Local preview saved on this device.");
     expect(screen.getByText("<Button />")).toBeInTheDocument();
     view.unmount();
 
@@ -230,6 +309,21 @@ const createHandoffBridge = (): PluginBridgeClient => ({
 
     if (message.type === "codegen.getHandoffPreparation") {
       return handoffPreparationReadModel() as TResponse;
+    }
+
+    if (message.type === "codegen.saveLocalPreviewHandoffPackage") {
+      expect(message).toMatchObject({
+        artifactText: expect.stringContaining("Ready to share with engineering."),
+        fileName: "handoff-preview.md",
+        payloadSummary: "Handoff package 82% ready with 2 package files.",
+        targetProvider: "github"
+      });
+      return {
+        detail: "Local preview backend stored this handoff on this device only.",
+        jobId: "job_preview",
+        statusLabel: "Saved locally",
+        usageEventId: "usage_preview"
+      } as TResponse;
     }
 
     return {} as TResponse;

@@ -160,6 +160,7 @@ export class EffectJsonHttpClient {
       try: (signal) =>
         this.fetcher(url, {
           method: options.method,
+          redirect: "error",
           headers: requestHeaders(options),
           signal,
           ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) })
@@ -182,6 +183,7 @@ export class EffectJsonHttpClient {
       try: (signal) =>
         this.fetcher(url, {
           method: options.method,
+          redirect: "error",
           headers: requestHeaders(options),
           signal,
           ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) })
@@ -273,7 +275,10 @@ const applyResiliencePolicy = <TResponse>(
   options: EffectJsonRequestOptions,
   provider: string
 ): Effect.Effect<TResponse, ProviderHttpError> => {
-  const retryCount = options.retryTransientFailures ?? 0;
+  // A failed write may already have been applied by the provider.
+  const retryCount = (options.method ?? "GET") === "GET"
+    ? options.retryTransientFailures ?? 0
+    : 0;
   const withRetry =
     retryCount > 0
       ? effect.pipe(

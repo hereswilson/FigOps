@@ -14,6 +14,9 @@ import { createApiHandler } from "./Presentation/ApiRouter";
 
 export { createApiHandler } from "./Presentation/ApiRouter";
 
+// shortcut: limits are isolate-local, use a deployed rate-limit binding for cross-isolate protection.
+const rateLimiter = new InMemoryRateLimiter({ limit: 120, windowMs: 60_000 });
+
 interface ApiEnvironment {
   readonly PLUGIN_SESSIONS_KV?: CloudflareKvNamespace;
   readonly USAGE_D1?: CloudflareD1Database;
@@ -32,10 +35,7 @@ export default {
       requiredBearerToken: env.FIGOPS_PLUGIN_API_TOKEN,
       requiredWebhookSecret: env.FIGOPS_WEBHOOK_SECRET,
       allowedCorsOrigins: parseAllowedCorsOrigins(env.FIGOPS_ALLOWED_CORS_ORIGINS),
-      rateLimiter: new InMemoryRateLimiter({
-        limit: 120,
-        windowMs: 60_000
-      }),
+      rateLimiter,
       workQueue: env.BACKEND_WORK_QUEUE
         ? new CloudflareBackendWorkQueue(env.BACKEND_WORK_QUEUE)
         : undefined

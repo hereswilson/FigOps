@@ -151,6 +151,22 @@ describe("workflow shell", () => {
     expect(within(overviewPanel).getByRole("region", { name: "Current selection" })).toHaveTextContent(
       "Select a frame to start"
     );
+    const packageReadiness = within(overviewPanel).getByRole("region", {
+      name: "Handoff package readiness"
+    });
+    expect(within(packageReadiness).getByRole("heading", { name: "Handoff Package" }))
+      .toBeInTheDocument();
+    expect(packageReadiness).toHaveTextContent("Needs selection");
+    expect(packageReadiness).toHaveTextContent("Selection snapshot");
+    expect(packageReadiness).toHaveTextContent("Linked task context");
+    expect(packageReadiness).toHaveTextContent("Code and tokens");
+    expect(packageReadiness).toHaveTextContent("Pending Sync");
+    expect(packageReadiness).toHaveTextContent("Build evidence");
+    expect(packageReadiness).not.toHaveTextContent("Artifact Bundle");
+    const readiness = within(overviewPanel).getByRole("list", { name: "Handoff readiness" });
+    expect(within(readiness).getByText("Current selection")).toBeInTheDocument();
+    expect(within(readiness).getByText("Provider access")).toBeInTheDocument();
+    expect(within(readiness).getByText("Handoff Package")).toBeInTheDocument();
     expect(overviewPanel.textContent?.indexOf("Select a frame to start."))
       .toBeLessThan(overviewPanel.textContent?.indexOf("Next step") ?? Infinity);
     expect(screen.getByTestId("handoff-home-status-details")).not.toHaveAttribute("open");
@@ -218,8 +234,15 @@ describe("workflow shell", () => {
     });
     expect(currentSelection).toHaveTextContent("No frame selected");
     expect(currentSelection).toHaveTextContent("Select a frame to start.");
+    const packageReadiness = screen.getByRole("region", {
+      name: "Handoff package readiness"
+    });
+    expect(packageReadiness).toHaveTextContent("Select a frame to create the first reviewable handoff package.");
+    expect(packageReadiness).toHaveTextContent("Selection snapshot");
+    expect(packageReadiness).toHaveTextContent("Needs attention");
+    expect(packageReadiness).toHaveTextContent("Build evidence");
     expect(screen.getByText("No selected frame")).toBeInTheDocument();
-    expect(screen.getByText("Clear")).toBeInTheDocument();
+    expect(screen.getAllByText("Clear").length).toBeGreaterThan(0);
 
     const nextAction = screen.getByRole("region", { name: "Home next action" });
     expect(
@@ -248,6 +271,12 @@ describe("workflow shell", () => {
     });
     expect(currentSelection).toHaveTextContent("Checkout Desktop");
     expect(currentSelection).toHaveTextContent("FRAME selected");
+    const packageReadiness = screen.getByRole("region", {
+      name: "Handoff package readiness"
+    });
+    expect(packageReadiness).toHaveTextContent("Needs task link");
+    expect(packageReadiness).toHaveTextContent("Checkout Desktop is ready.");
+    expect(packageReadiness).toHaveTextContent("No task linked.");
     expect(screen.getByText("Not linked")).toBeInTheDocument();
 
     await waitFor(() =>
@@ -277,6 +306,12 @@ describe("workflow shell", () => {
 
     expect(await screen.findByText("UX-42")).toBeInTheDocument();
     expect(screen.getByText("Checkout form - Ready for QA")).toBeInTheDocument();
+    const packageReadiness = screen.getByRole("region", {
+      name: "Handoff package readiness"
+    });
+    expect(packageReadiness).toHaveTextContent("Ready to prepare");
+    expect(packageReadiness).toHaveTextContent("UX-42 is linked.");
+    expect(packageReadiness).toHaveTextContent("Prepare handoff to generate snippets and token specs.");
 
     fireEvent.click(screen.getByRole("button", { name: "Prepare handoff" }));
     expect(screen.getByRole("region", { name: "Prepare workflow panel" })).toBeInTheDocument();
@@ -319,6 +354,11 @@ describe("workflow shell", () => {
     );
 
     expect(await screen.findByText("2 pending")).toBeInTheDocument();
+    const packageReadiness = screen.getByRole("region", {
+      name: "Handoff package readiness"
+    });
+    expect(packageReadiness).toHaveTextContent("Needs sync review");
+    expect(packageReadiness).toHaveTextContent("2 queued updates need review.");
     expect(screen.getByRole("button", { name: /Pending Sync 2/ })).toBeInTheDocument();
     const nextAction = screen.getByRole("region", { name: "Home next action" });
     expect(

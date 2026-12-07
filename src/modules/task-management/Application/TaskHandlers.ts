@@ -1,5 +1,8 @@
 import { extractDesignTokensFromSnapshot } from "@core/figma/DesignTokens";
+import { AppError } from "@core/errors/AppError";
+import type { Mediator } from "@core/messaging/Mediator";
 import type { Event } from "@core/messaging/contracts";
+import { GetHandoffPreparationQuery } from "@modules/code-generation/PublicAPI/messages";
 import {
   FetchTrackedItemQuery,
   DiscoverNativeFieldsQuery,
@@ -221,26 +224,31 @@ export class PushDesignSpecHandler {
     private readonly selectionProvider?: SelectionSnapshotProvider,
     private readonly versionHistory?: VersionHistoryProvider,
     private readonly publishEvent: TaskEventPublisher = noopTaskEventPublisher,
-    private readonly outbox?: TaskWriteOutbox
+    private readonly outbox?: TaskWriteOutbox,
+    private readonly mediator?: Mediator
   ) {}
 
   async handle(command: PushDesignSpecCommand): Promise<boolean> {
     const itemId = TrackedItemId.assert(command.itemId);
+    const prepareFromSelection = !command.markdownSpec.trim();
+    const spec = prepareFromSelection
+      ? await this.prepareSelectionDesignSpec()
+      : { markdownSpec: command.markdownSpec, designTokens: command.designTokens ?? {} };
     const connection = await this.connections.resolve(command.provider);
-    const requestedTokens = command.designTokens ?? {};
+    const requestedTokens = spec.designTokens;
     const designTokens =
-      Object.keys(requestedTokens).length > 0 || !this.selectionProvider
+      prepareFromSelection || Object.keys(requestedTokens).length > 0 || !this.selectionProvider
         ? requestedTokens
         : extractDesignTokensFromSnapshot(await this.selectionProvider.getCurrentSelection());
     const version = this.versionHistory
       ? await this.versionHistory.saveVersionSnapshot({
           title: `FigOps design spec for ${itemId}`,
-          description: command.markdownSpec
+          description: spec.markdownSpec
         })
       : undefined;
     const markdownSpec = version
-      ? `${command.markdownSpec}\n\nFigma version snapshot: ${version.id}`
-      : command.markdownSpec;
+      ? `${spec.markdownSpec}\n\nFigma version snapshot: ${version.id}`
+      : spec.markdownSpec;
 
     let pushed: boolean;
     try {
@@ -276,6 +284,48 @@ export class PushDesignSpecHandler {
     }
 
     return pushed;
+  }
+
+  private async prepareSelectionDesignSpec() {
+    const snapshot = await this.selectionProvider?.getCurrentSelection();
+    if (!snapshot?.selectedNodeIds.length || !snapshot.nodes.length) {
+      throw new AppError({
+        code: "task.design_spec.selection_required",
+        message: "Select a frame or component before pushing a design spec.",
+        severity: "warning",
+        slice: "task-management",
+        operation: TaskMessageTypes.pushDesignSpec
+      });
+    }
+    if (!this.mediator) {
+      throw new AppError({
+        code: "task.design_spec.preparation_unavailable",
+        message: "Design spec preparation is unavailable. Reopen the plugin and retry.",
+        severity: "error",
+        slice: "task-management",
+        operation: TaskMessageTypes.pushDesignSpec
+      });
+    }
+    const handoff = await this.mediator.send(new GetHandoffPreparationQuery(undefined, snapshot));
+    if (!handoff.snippet.code.trim()) {
+      throw new AppError({
+        code: "task.design_spec.source_required",
+        message: "Generate a handoff for the current selection before pushing a design spec.",
+        severity: "warning",
+        slice: "task-management",
+        operation: TaskMessageTypes.pushDesignSpec
+      });
+    }
+    return {
+      markdownSpec: [
+        "# Design spec",
+        `## Current selection\n\n${snapshot.nodes.map((node) => `- ${node.name}`).join("\n")}`,
+        handoff.livingTokenDocumentation?.markdown,
+        handoff.designSystemReleaseDocumentation?.markdown,
+        `## Prepared handoff\n\n~~~${handoff.snippet.language.toLowerCase()}\n${handoff.snippet.code}\n~~~`
+      ].filter((section) => section !== undefined).join("\n\n"),
+      designTokens: extractDesignTokensFromSnapshot(snapshot)
+    };
   }
 }
 

@@ -230,6 +230,7 @@ describe("infrastructure provider/backend performance coverage", () => {
 
   it("keeps backend Worker payload-cap route rejection within p95 and p99 budgets", async () => {
     const handleRequest = createApiHandler({
+      requiredBearerToken: "plugin-api-token",
       projectRepository: new InMemoryProjectRepository(),
       backendStateRepository: new InMemoryBackendStateRepository(),
       createCorrelationId: () => "corr_perf_payload_cap",
@@ -251,6 +252,7 @@ describe("infrastructure provider/backend performance coverage", () => {
           new Request(`https://api.figops.test${apiRoutes.handoffSync}`, {
             body,
             headers: {
+              authorization: "Bearer plugin-api-token",
               "content-length": String(new TextEncoder().encode(body).byteLength),
               "content-type": "application/json"
             },

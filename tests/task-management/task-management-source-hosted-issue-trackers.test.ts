@@ -91,7 +91,7 @@ describe("task management source-hosted issue trackers", () => {
 
     await expect(adapter.fetchTrackedItem({ itemId: "123", connection })).resolves.toMatchObject({
       provider: "github",
-      id: "1001",
+      id: "123",
       key: "123",
       title: "Design checkout form",
       state: "open",
@@ -243,7 +243,7 @@ describe("task management source-hosted issue trackers", () => {
 
     await expect(adapter.fetchTrackedItem({ itemId: "77", connection })).resolves.toMatchObject({
       provider: "gitlab",
-      id: "2001",
+      id: "77",
       key: "77",
       title: "Design checkout form",
       state: "opened",

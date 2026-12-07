@@ -1,4 +1,6 @@
 import type { Mediator } from "@core/messaging/Mediator";
+import { AppError } from "@core/errors/AppError";
+import type { IStorageProvider } from "@core/storage/IStorageProvider";
 import {
   CaptureOverlaySnapshotHandler,
   CompareVisualSnapshotsHandler,
@@ -26,6 +28,7 @@ import {
 } from "@modules/visual-qa/PublicAPI";
 import { FigmaVisualQaRepository } from "@modules/visual-qa/Infrastructure/FigmaVisualQaRepository";
 import { InMemoryVisualQaRepository } from "@modules/visual-qa/Infrastructure/InMemoryVisualQaRepository";
+import { StorageBackedVisualBaselineApprovalRepository } from "@modules/visual-qa/Infrastructure/StorageBackedVisualBaselineApprovalRepository";
 import type { MediatorRegistration } from "./MediatorRegistration";
 
 export interface VisualQaCompositionOptions {
@@ -33,17 +36,21 @@ export interface VisualQaCompositionOptions {
   readonly onMismatchCommentRequested?: (itemId: string, message: string) => Promise<boolean>;
   readonly registration: MediatorRegistration;
   readonly runtime: "figma" | "memory";
+  readonly storage?: IStorageProvider;
 }
 
 export const registerVisualQaComposition = ({
   mediator,
   onMismatchCommentRequested,
   registration,
-  runtime
+  runtime,
+  storage
 }: VisualQaCompositionOptions): void => {
   const visualQaRepository =
     runtime === "figma" ? new FigmaVisualQaRepository() : new InMemoryVisualQaRepository();
-  const baselineApprovals = new InMemoryVisualBaselineApprovalRepository();
+  const baselineApprovals = storage
+    ? new StorageBackedVisualBaselineApprovalRepository(storage)
+    : new InMemoryVisualBaselineApprovalRepository();
 
   registration.registerRequest(VisualQaMessageTypes.loadTarget, (command: LoadQaTargetCommand) =>
     new LoadQaTargetHandler(visualQaRepository).handle(command)
@@ -73,10 +80,18 @@ export const registerVisualQaComposition = ({
     VisualQaMessageTypes.mismatchLogged,
     async (event: VisualMismatchLoggedEvent) => {
       if (!event.mismatch.itemId || !onMismatchCommentRequested) {
-        return;
+        throw new AppError({
+          code: "visualQa.comment_unavailable", message: "Visual mismatch comments are unavailable.",
+          severity: "warning", slice: "visual-qa", operation: VisualQaMessageTypes.logMismatch
+        });
       }
 
-      await onMismatchCommentRequested(event.mismatch.itemId, event.mismatch.message);
+      if (!await onMismatchCommentRequested(event.mismatch.itemId, event.mismatch.message)) {
+        throw new AppError({
+          code: "visualQa.comment_not_sent", message: "Visual mismatch comment was not sent. Check Pending Sync.",
+          severity: "warning", slice: "visual-qa", operation: VisualQaMessageTypes.logMismatch
+        });
+      }
     }
   );
 };

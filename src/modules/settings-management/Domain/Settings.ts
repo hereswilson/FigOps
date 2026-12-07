@@ -73,6 +73,9 @@ export interface QaSettings {
 
 export interface AppSettings {
   readonly providerSelectionConfigured: boolean;
+  /** Absent on legacy settings; the shared flag confirms both legacy choices. */
+  readonly issueTrackerSelectionConfirmed?: boolean;
+  readonly sourceControlSelectionConfirmed?: boolean;
   /**
    * Compatibility alias for the active issue tracker. New code should read
    * activeIssueTracker so source control can be configured independently.
@@ -130,6 +133,12 @@ export const normalizeSettings = (settings: unknown): AppSettings => {
   return {
     ...defaults,
     providerSelectionConfigured,
+    ...(settings.issueTrackerSelectionConfirmed !== undefined
+      ? { issueTrackerSelectionConfirmed: settings.issueTrackerSelectionConfirmed === true }
+      : {}),
+    ...(settings.sourceControlSelectionConfirmed !== undefined
+      ? { sourceControlSelectionConfirmed: settings.sourceControlSelectionConfirmed === true }
+      : {}),
     activeProvider: activeIssueTracker,
     activeIssueTracker,
     activeSourceControl,
@@ -143,6 +152,14 @@ export const normalizeSettings = (settings: unknown): AppSettings => {
 };
 
 const normalizeProviderSelectionConfigured = (settings: Record<string, unknown>): boolean => {
+  if (
+    settings.issueTrackerSelectionConfirmed !== undefined ||
+    settings.sourceControlSelectionConfirmed !== undefined
+  ) {
+    return settings.issueTrackerSelectionConfirmed === true &&
+      settings.sourceControlSelectionConfirmed === true;
+  }
+
   if (typeof settings.providerSelectionConfigured === "boolean") {
     return settings.providerSelectionConfigured;
   }

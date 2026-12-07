@@ -19,8 +19,10 @@ describe("plugin backend transport integration", () => {
       updatedAt: new Date("2026-06-07T12:00:00.000Z")
     });
     const client = createPluginBackendClient({
+      authToken: "plugin-api-token",
       baseUrl: "https://api.figops.test",
       fetch: createApiHandler({
+        requiredBearerToken: "plugin-api-token",
         projectRepository: new InMemoryProjectRepository(),
         backendStateRepository
       })
@@ -71,8 +73,10 @@ describe("plugin backend transport integration", () => {
       enqueue: vi.fn(async () => undefined)
     };
     const client = createPluginBackendClient({
+      authToken: "plugin-api-token",
       baseUrl: "https://api.figops.test",
       fetch: createApiHandler({
+        requiredBearerToken: "plugin-api-token",
         projectRepository: new InMemoryProjectRepository(),
         backendStateRepository,
         workQueue,

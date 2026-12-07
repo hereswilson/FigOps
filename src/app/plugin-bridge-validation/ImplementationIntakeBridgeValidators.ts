@@ -6,6 +6,7 @@ import {
   maxMediumText,
   maxShortText,
   ok,
+  noPayload,
   validateEnum,
   validateFields,
   validateInOrder,
@@ -28,6 +29,7 @@ const implementationSourceKinds = new Set([
 const approvalActions = new Set(["accept-implementation", "keep-design"]);
 
 export const implementationIntakeRequestValidators: MessageShapeValidatorMap = {
+  [ImplementationIntakeMessageTypes.saveDesignComparisonBaseline]: noPayload,
   [ImplementationIntakeMessageTypes.compareImplementation]: (message) =>
     validateFields(message, ["designAst", "source", "sourceId", "sourceKind", "type"], () =>
       validateInOrder([

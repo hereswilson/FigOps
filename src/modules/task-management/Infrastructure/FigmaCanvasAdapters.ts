@@ -1,4 +1,4 @@
-import { createSelectionSnapshotFromNodes } from "@core/figma/createSelectionSnapshot";
+import { createSelectionSnapshotFromNodesAsync } from "@core/figma/createSelectionSnapshot";
 import type { SelectionSnapshot } from "@core/figma/SelectionSnapshot";
 import {
   isNonEmptyString,
@@ -17,7 +17,7 @@ export class FigmaSelectionSnapshotProvider implements SelectionSnapshotProvider
   async getCurrentSelection(): Promise<SelectionSnapshot> {
     const selection = figma.currentPage.selection;
 
-    return createSelectionSnapshotFromNodes(selection);
+    return createSelectionSnapshotFromNodesAsync(selection);
   }
 }
 

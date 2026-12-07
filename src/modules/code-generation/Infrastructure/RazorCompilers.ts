@@ -4,6 +4,7 @@ import type { CodegenRequest, ICodeCompiler } from "../Domain/CodegenTypes";
 import {
   childrenCode,
   escapeAttribute,
+  escapeText,
   indent,
   isButtonLike,
   layoutMetadataAttributes,
@@ -24,8 +25,8 @@ export class PlainRazorCompiler implements ICodeCompiler {
   protected node(node: SelectionNodeSnapshot, request: CodegenRequest): string {
     const mapped = mappedComponent(node, request);
     if (mapped) return mappedComponentTagForNode(node, request, mapped, { syntax: "markup" });
-    if (node.type === "TEXT") return textContent(node);
-    if (isButtonLike(node)) return `<button>${textContent(node)}</button>`;
+    if (node.type === "TEXT") return escapeText(textContent(node));
+    if (isButtonLike(node)) return `<button>${escapeText(textContent(node))}</button>`;
     const children = childrenCode(node, (child) => this.node(child, request));
     const attributes = layoutMetadataAttributes(node, request);
     return children ? `<div${attributes}>\n${indent(children)}\n</div>` : `<div${attributes}></div>`;
@@ -42,7 +43,7 @@ export class MudBlazorCompiler extends PlainRazorCompiler {
   protected override node(node: SelectionNodeSnapshot, request: CodegenRequest): string {
     const mapped = mappedComponent(node, request);
     if (mapped) return mappedComponentTagForNode(node, request, mapped, { syntax: "markup" });
-    if (isButtonLike(node)) return `<MudButton Variant="Variant.Filled">${textContent(node)}</MudButton>`;
+    if (isButtonLike(node)) return `<MudButton Variant="Variant.Filled">${escapeText(textContent(node))}</MudButton>`;
     const direction = stackDirection(node, request);
     if (direction) {
       const children = childrenCode(node, (child) => this.node(child, request));

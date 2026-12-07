@@ -70,6 +70,12 @@ describe("BackendStateUseCases", () => {
       createSessionId: () => "session_unused",
       createUsageEventId: () => "usage_01hzzzzzzzzzzzzzzzzzzzzzzz",
       createAssetKey: () => "assets/handoff.json",
+      createJobId: () => "job_01hzzzzzzzzzzzzzzzzzzzzzzz",
+      backendJobs: {
+        putBackendJob: vi.fn(async (input) => input),
+        getBackendJob: vi.fn(async () => null)
+      },
+      workQueue: { enqueue: vi.fn(async () => undefined) },
       now: () => new Date("2026-06-05T12:00:00.000Z")
     });
 
@@ -85,6 +91,7 @@ describe("BackendStateUseCases", () => {
       })
     ).resolves.toEqual({
       status: "queued",
+      jobId: "job_01hzzzzzzzzzzzzzzzzzzzzzzz",
       usageEventId: "usage_01hzzzzzzzzzzzzzzzzzzzzzzz",
       assetKey: "assets/handoff.json"
     });

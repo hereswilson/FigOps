@@ -34,7 +34,10 @@ describe("backend boundary capability matrix", () => {
       "networkAccess.allowedDomains",
       "figma.clientStorage",
       "Backend scaffold/API exists",
-      "Do not claim deployed backend support"
+      "Do not claim deployed backend support",
+      "Local preview backend client",
+      "A local preview can auto-save backend-shaped handoff drafts on one device",
+      "It is not shared tenant state"
     ].forEach((term) => {
       expect(text).toContain(term);
     });

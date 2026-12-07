@@ -73,7 +73,7 @@ const buildDesignAstNode = (
   addMissingTokenWarning(node, context.warnings);
   addAmbiguousLayoutWarning(node, layout, context.warnings);
 
-  if (layout.direction !== "none") {
+  if (layout.direction !== "none" && node.type !== "INSTANCE" && !node.componentName) {
     return {
       ...base,
       kind: "layout",
@@ -106,6 +106,7 @@ const buildDesignAstNode = (
     return {
       ...base,
       kind: "component",
+      ...(layout.direction !== "none" ? { layout } : {}),
       component: componentIdentity(node, componentName, mapping)
     };
   }

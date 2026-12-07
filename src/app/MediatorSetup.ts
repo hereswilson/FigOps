@@ -58,7 +58,8 @@ export const setupMediator = (options: SetupOptions): Mediator => {
   registerCodeGenerationComposition({
     mediator,
     registration,
-    runtime: options.runtime
+    runtime: options.runtime,
+    storage
   });
 
   registerDocumentationComposition({
@@ -71,14 +72,17 @@ export const setupMediator = (options: SetupOptions): Mediator => {
 
   registerImplementationIntakeComposition({
     mediator,
-    registration
+    registration,
+    runtime: options.runtime,
+    storage
   });
 
   registerVisualQaComposition({
     mediator,
     onMismatchCommentRequested: taskServices.addMismatchComment,
     registration,
-    runtime: options.runtime
+    runtime: options.runtime,
+    storage
   });
 
   return mediator;

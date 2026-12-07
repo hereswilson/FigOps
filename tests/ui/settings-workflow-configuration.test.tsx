@@ -23,7 +23,7 @@ const deferred = <T,>() => {
 const createSettingsBridge = (): PluginBridgeClient => ({
   send: vi.fn(async <TResponse,>(message: any): Promise<TResponse> => {
     if (message.type === "settings.getSettingsPanelReadModel") {
-      const settings = createDefaultSettings();
+      const settings = { ...createDefaultSettings(), providerSelectionConfigured: true };
       return {
         settings,
         componentMapJson: JSON.stringify(settings.componentMap.entries, null, 2),
@@ -184,6 +184,7 @@ describe("settings workflow configuration", () => {
       .toBeInTheDocument();
 
     fireEvent.change(documentationProvider, { target: { value: "notion" } });
+    fireEvent.click(screen.getByRole("button", { name: "Next setup step" }));
 
     const notionCredentials = screen.getByRole("region", { name: "Notion credentials" });
     expect(within(notionCredentials).getByLabelText("Token / API Key")).toBeInTheDocument();
@@ -238,7 +239,7 @@ describe("settings workflow configuration", () => {
     const clearCredentials = deferred<ReturnType<typeof createDefaultSettings>>();
     const send = vi.fn(async <TResponse,>(message: any): Promise<TResponse> => {
       if (message.type === "settings.getSettingsPanelReadModel") {
-        const settings = createDefaultSettings();
+        const settings = { ...createDefaultSettings(), providerSelectionConfigured: true };
         return {
           settings,
           componentMapJson: JSON.stringify(settings.componentMap.entries, null, 2),
@@ -305,7 +306,7 @@ describe("settings workflow configuration", () => {
     const validation = deferred<{ valid: boolean; errors: string[]; warnings: string[] }>();
     const send = vi.fn(async <TResponse,>(message: any): Promise<TResponse> => {
       if (message.type === "settings.getSettingsPanelReadModel") {
-        const settings = createDefaultSettings();
+        const settings = { ...createDefaultSettings(), providerSelectionConfigured: true };
         return {
           settings,
           componentMapJson: JSON.stringify(settings.componentMap.entries, null, 2),
@@ -355,7 +356,7 @@ describe("settings workflow configuration", () => {
     const diagnostics = deferred<any>();
     const send = vi.fn(async <TResponse,>(message: any): Promise<TResponse> => {
       if (message.type === "settings.getSettingsPanelReadModel") {
-        const settings = createDefaultSettings();
+        const settings = { ...createDefaultSettings(), providerSelectionConfigured: true };
         return {
           settings,
           componentMapJson: JSON.stringify(settings.componentMap.entries, null, 2),
@@ -407,7 +408,7 @@ describe("settings workflow configuration", () => {
     const diagnostics = deferred<any>();
     const send = vi.fn(async <TResponse,>(message: any): Promise<TResponse> => {
       if (message.type === "settings.getSettingsPanelReadModel") {
-        const settings = createDefaultSettings();
+        const settings = { ...createDefaultSettings(), providerSelectionConfigured: true };
         return {
           settings,
           componentMapJson: JSON.stringify(settings.componentMap.entries, null, 2),

@@ -83,7 +83,7 @@ const createDynamicAccessibilityBridge = (): PluginBridgeClient => ({
   publish: vi.fn(async () => undefined),
   send: vi.fn(async <TResponse,>(message: any): Promise<TResponse> => {
     if (message.type === "settings.getSettingsPanelReadModel") {
-      const settings = createDefaultSettings();
+      const settings = { ...createDefaultSettings(), providerSelectionConfigured: true };
       return {
         componentMapJson: JSON.stringify(settings.componentMap.entries, null, 2),
         credentialSections: [

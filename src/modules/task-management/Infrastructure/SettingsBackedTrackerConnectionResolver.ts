@@ -19,6 +19,9 @@ export class SettingsBackedTrackerConnectionResolver implements TrackerConnectio
 
   async resolve(provider?: TrackerProviderKind): Promise<TrackerConnection> {
     const settings = await this.mediator.send(new GetActiveSettingsQuery());
+    if (!provider && settings.issueTrackerSelectionConfirmed === false) {
+      throw new Error("Choose an issue tracker in Settings before connecting.");
+    }
     const activeProvider = provider ?? settings.activeIssueTracker ?? settings.activeProvider;
 
     if (activeProvider === "azure-devops") {
@@ -94,6 +97,7 @@ export class SettingsBackedTrackerConnectionResolver implements TrackerConnectio
     provider?: SourceControlProviderKind
   ): Promise<SourceControlConnection> {
     const settings = await this.mediator.send(new GetActiveSettingsQuery());
+    if (!provider && settings.sourceControlSelectionConfirmed === false) return { provider: "none" };
     const activeProvider = provider ?? settings.activeSourceControl ?? "none";
 
     if (activeProvider === "none") {

@@ -14,6 +14,7 @@ import {
   FigmaClientStorageProvider,
   OAuthBearerAuthProvider,
   createDefaultSettings,
+  normalizeSettings,
   validateComponentMap,
   validateSettings
 } from "@modules/settings-management";
@@ -153,6 +154,48 @@ describe("settings-management", () => {
       activeIssueTracker: "azure-devops",
       activeSourceControl: "azure-devops"
     });
+  });
+
+  it("round-trips partial choices without confirming compatibility defaults", async () => {
+    const repository = new ClientStorageSettingsRepository(new InMemoryStorageProvider());
+    const settings = {
+      ...createDefaultSettings(),
+      issueTrackerSelectionConfirmed: true,
+      sourceControlSelectionConfirmed: false,
+      activeProvider: "jira-cloud" as const,
+      activeIssueTracker: "jira-cloud" as const,
+      activeSourceControl: "none" as const
+    };
+
+    await repository.save(settings);
+    await expect(repository.load()).resolves.toEqual(settings);
+    expect(validateSettings(settings)).toMatchObject({
+      valid: false,
+      errors: ["Choose an issue tracker and source-control provider before saving settings."]
+    });
+  });
+
+  it("does not promote incomplete choices even when a legacy shared flag is true", () => {
+    const settings = {
+      ...createDefaultSettings(),
+      providerSelectionConfigured: true,
+      issueTrackerSelectionConfirmed: false,
+      sourceControlSelectionConfirmed: true,
+      activeSourceControl: "github" as const
+    };
+
+    expect(normalizeSettings(settings).providerSelectionConfigured).toBe(false);
+    expect(validateSettings(settings)).toMatchObject({
+      valid: false,
+      errors: ["Choose an issue tracker and source-control provider before saving settings."]
+    });
+  });
+
+  it("preserves legacy confirmed provider settings without adding fresh selection flags", () => {
+    const { providerSelectionConfigured: _newFlag, ...legacy } = createDefaultSettings();
+
+    expect(normalizeSettings(legacy)).toEqual({ ...legacy, providerSelectionConfigured: true });
+    expect(normalizeSettings(createDefaultSettings())).toEqual(createDefaultSettings());
   });
 
   it("validates component dictionary maps and active provider credentials", () => {

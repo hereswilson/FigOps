@@ -25,6 +25,7 @@ import type { GeneratedSnippet } from "../PublicAPI/contracts";
 import {
   GenerateSnippetQuery,
   GetHandoffPreparationQuery,
+  SaveLocalPreviewHandoffPackageCommand,
   SetCodegenFrameworkCommand
 } from "../PublicAPI/messages";
 import {
@@ -58,16 +59,59 @@ export const CodeGenerationPanel = ({
   const activeSnippet =
     snippet?.framework === framework ? snippet.value : activeHandoffPreparation?.snippet ?? null;
 
+  const saveLocalPreviewMutation = useMutation({
+    meta: { activityLabel: "Saving local preview..." },
+    mutationKey: ["codegen", "localPreview", framework],
+    mutationFn: (readModel: HandoffPreparationReadModel) =>
+      bridge.send(
+        new SaveLocalPreviewHandoffPackageCommand(
+          localPreviewPackageMarkdown(readModel),
+          localPreviewPayloadSummary(readModel),
+          "handoff-preview.md",
+          readModel.publishReview.providerTarget?.provider
+        )
+      ),
+    onSuccess: () => {
+      setMessage("Local preview saved on this device.");
+      setMessageTone("status");
+    },
+    onError: () => {
+      setMessage("Local preview could not be saved. Copy the package instead.");
+      setMessageTone("error");
+    }
+  });
+
+  const storeHandoffPreparation = (
+    readModel: HandoffPreparationReadModel,
+    nextSnippet: GeneratedSnippet = readModel.snippet
+  ) => {
+    setSnippet({ framework, value: nextSnippet });
+    queryClient.setQueryData(handoffOptions.queryKey, readModel);
+    void queryClient.invalidateQueries({
+      queryKey: handoffOptions.queryKey
+    });
+    saveLocalPreviewMutation.mutate(readModel);
+  };
+
   const generateMutation = useMutation({
     meta: { activityLabel: "Generating snippet..." },
     mutationKey: ["codegen", "generate", framework],
     mutationFn: async () => {
       await bridge.send(new SetCodegenFrameworkCommand(framework));
-      return bridge.send(new GenerateSnippetQuery(framework));
+      const generated = await bridge.send(new GenerateSnippetQuery(framework));
+      const readModel = await bridge
+        .send(new GetHandoffPreparationQuery(framework))
+        .catch(() => null);
+      return { generated, readModel };
     },
-    onSuccess: (generated) => {
-      setSnippet({ framework, value: generated });
-      setMessage("Snippet generated.");
+    onSuccess: ({ generated, readModel }) => {
+      if (readModel) {
+        storeHandoffPreparation(readModel, generated);
+        setMessage("Snippet generated.");
+      } else {
+        setSnippet({ framework, value: generated });
+        setMessage("Snippet generated. Local preview could not be prepared.");
+      }
       setMessageTone("status");
       void queryClient.invalidateQueries({ queryKey: figOpsQueryKeys.settings.active });
     },
@@ -81,11 +125,7 @@ export const CodeGenerationPanel = ({
     mutationKey: ["codegen", "analyze", framework],
     mutationFn: () => bridge.send(new GetHandoffPreparationQuery(framework)),
     onSuccess: (readModel) => {
-      setSnippet({ framework, value: readModel.snippet });
-      queryClient.setQueryData(handoffOptions.queryKey, readModel);
-      void queryClient.invalidateQueries({
-        queryKey: handoffOptions.queryKey
-      });
+      storeHandoffPreparation(readModel);
       setMessage("Selection analyzed.");
       setMessageTone("status");
     },
@@ -94,7 +134,8 @@ export const CodeGenerationPanel = ({
       setMessageTone("error");
     }
   });
-  const isCodegenBusy = generateMutation.isPending || analyzeMutation.isPending;
+  const isCodegenBusy =
+    generateMutation.isPending || analyzeMutation.isPending || saveLocalPreviewMutation.isPending;
 
   const generate = () => {
     if (isCodegenBusy) return;
@@ -209,7 +250,10 @@ const HandoffPreparationView = ({
 }) => (
   <section aria-label="Handoff preparation" className="stack">
     <h3>Handoff preparation</h3>
-    <HandoffSummary onCopySnippet={onCopySnippet} readModel={readModel} />
+    <HandoffSummary
+      onCopySnippet={onCopySnippet}
+      readModel={readModel}
+    />
     <DeferredDetails
       className="progressive-details"
       data-testid="handoff-token-details"
@@ -331,6 +375,7 @@ const HandoffSummary = ({
           Copy snippet
         </button>
       </div>
+      <p className="muted">Local preview autosaves on this device. Team history needs backend deployment.</p>
     </section>
   );
 };
@@ -415,6 +460,41 @@ const DocumentationDetails = ({
     </>
   );
 };
+
+const localPreviewPackageMarkdown = (readModel: HandoffPreparationReadModel): string => {
+  const target = readModel.publishReview.providerTarget;
+  const targetLabel = target ? `${target.provider} -> ${target.destination}` : "Target pending";
+  const files = readModel.artifactBundle.files.map((file) => `- ${file.path}`).join("\n");
+  const gaps = readModel.readiness.gaps.map((gap) => `- ${gap.message}`).join("\n") || "- None";
+
+  return [
+    "# FigOps handoff preview",
+    "",
+    readModel.publishReview.summary,
+    "",
+    `Readiness: ${readModel.readiness.score}%`,
+    `Publish target: ${targetLabel}`,
+    `Component map: ${readModel.readiness.coverage.mappedComponents}/${readModel.readiness.coverage.totalComponents} mapped`,
+    `Package files: ${readModel.artifactBundle.files.length}`,
+    "",
+    "## Readiness gaps",
+    gaps,
+    "",
+    "## Snippet",
+    "```",
+    readModel.snippet.code,
+    "```",
+    "",
+    "## Files",
+    files
+  ].join("\n");
+};
+
+const localPreviewPayloadSummary = (readModel: HandoffPreparationReadModel): string =>
+  `Handoff package ${readModel.readiness.score}% ready with ${formatCount(
+    readModel.artifactBundle.files.length,
+    "package file"
+  )}.`;
 
 const formatCount = (count: number, label: string, plural = `${label}s`): string =>
   `${count} ${count === 1 ? label : plural}`;

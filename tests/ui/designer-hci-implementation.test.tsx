@@ -208,6 +208,7 @@ const createDiagnosticsBridge = (overrides: DiagnosticsOverrides = {}): PluginBr
     if (message.type === "settings.getSettingsPanelReadModel") {
       const settings = {
         ...createDefaultSettings(),
+        providerSelectionConfigured: true,
         activeIssueTracker: "github-enterprise-server" as const,
         activeSourceControl: "none" as const,
         credentials: {

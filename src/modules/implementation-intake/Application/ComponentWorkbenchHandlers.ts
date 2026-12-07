@@ -8,6 +8,7 @@ import {
   groupBreakpointFrames
 } from "../Domain/ComponentMapWorkbench";
 import type { ImplementationParser } from "../Domain/ImplementationAst";
+import type { DesignComparisonHistory } from "../Domain/DesignComparisonHistory";
 import type {
   GetComponentWorkbenchQuery
 } from "../PublicAPI/messages";
@@ -16,7 +17,8 @@ import type { ComponentWorkbenchReadModel } from "../PublicAPI/contracts";
 export class GetComponentWorkbenchHandler {
   constructor(
     private readonly implementationParser: ImplementationParser,
-    private readonly mediator: Mediator
+    private readonly mediator: Mediator,
+    private readonly designHistory?: DesignComparisonHistory
   ) {}
 
   async handle(query: GetComponentWorkbenchQuery): Promise<ComponentWorkbenchReadModel> {
@@ -40,7 +42,9 @@ export class GetComponentWorkbenchHandler {
         generatedExamples: query.generatedExamples
       }),
       responsivePackage: groupBreakpointFrames(query.designAst),
-      versionComparison: buildDesignChangeComparisonPreview(query.designAst)
+      versionComparison: this.designHistory
+        ? await this.designHistory.compare(query.designAst)
+        : buildDesignChangeComparisonPreview(query.designAst)
     };
   }
 }

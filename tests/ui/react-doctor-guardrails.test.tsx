@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
+import ts from "typescript";
 import { describe, expect, it, vi } from "vitest";
 import { createFigOpsQueryClient } from "@app/queryClient";
 import type { PluginBridgeClient } from "@core/plugin-bridge/PluginBridge";
@@ -15,6 +16,40 @@ const read = (path: string) => readFileSync(path, "utf8");
 const renderWithClient = (ui: ReactNode, queryClient: QueryClient) =>
   render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>);
 
+const mutationsWithoutCachePolicy = (source: string): string[] => {
+  const file = ts.createSourceFile("panel.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const helpers = new Map<string, ts.Node>();
+  const mutations = new Map<string, ts.ObjectLiteralExpression>();
+  const walk = (node: ts.Node, visitor: (node: ts.Node) => void): void => {
+    visitor(node);
+    ts.forEachChild(node, (child) => walk(child, visitor));
+  };
+  walk(file, (node) => {
+    if (!ts.isVariableDeclaration(node) || !ts.isIdentifier(node.name) || !node.initializer) return;
+    helpers.set(node.name.text, node.initializer);
+    if (ts.isCallExpression(node.initializer) && node.initializer.expression.getText(file) === "useMutation" && ts.isObjectLiteralExpression(node.initializer.arguments[0])) {
+      mutations.set(node.name.text, node.initializer.arguments[0]);
+    }
+  });
+  const hasPolicy = (node: ts.Node, seen = new Set<ts.Node>()): boolean => {
+    if (seen.has(node)) return false;
+    seen.add(node);
+    let found = false;
+    walk(node, (child) => {
+      // Local preview packages have no query read model to invalidate.
+      if (ts.isNewExpression(child) && child.expression.getText(file) === "SaveLocalPreviewHandoffPackageCommand") found = true;
+      if (!ts.isCallExpression(child)) return;
+      const callee = child.expression;
+      if (ts.isPropertyAccessExpression(callee) && ["invalidateQueries", "setQueryData"].includes(callee.name.text)) found = true;
+      const name = ts.isPropertyAccessExpression(callee) && ["mutate", "mutateAsync"].includes(callee.name.text) ? callee.expression.getText(file) : callee.getText(file);
+      const helper = helpers.get(name);
+      if (helper && hasPolicy(helper, seen)) found = true;
+    });
+    return found;
+  };
+  return [...mutations].filter(([, options]) => options.properties.some((property) => property.name?.getText(file) === "onSuccess") && !hasPolicy(options)).map(([name]) => name);
+};
+
 describe("React Doctor guardrails", () => {
   it.each([
     ["src/modules/code-generation/UI/CodeGenerationPanel.tsx"],
@@ -22,17 +57,13 @@ describe("React Doctor guardrails", () => {
     ["src/modules/visual-qa/UI/VisualQaPanel.tsx"]
   ])("keeps UI mutations paired with explicit cache invalidation in %s", (path) => {
     const source = read(path);
-    const mutationBlocks = Array.from(source.matchAll(/useMutation\(\{[\s\S]*?\n\s+\}\);/g));
-    const mutationsWithoutCachePolicy = mutationBlocks
-      .map((match) => match[0])
-      .filter(
-        (block) =>
-          block.includes("onSuccess") &&
-          !block.includes("invalidateQueries") &&
-          !block.includes("setQueryData")
-      );
+    expect(mutationsWithoutCachePolicy(source)).toEqual([]);
+  });
 
-    expect(mutationsWithoutCachePolicy).toEqual([]);
+  it("follows delegated cache policies and terminates on cyclic helpers", () => {
+    expect(mutationsWithoutCachePolicy(`const save = useMutation({ onSuccess: () => refresh() }); const refresh = () => queryClient.invalidateQueries();`)).toEqual([]);
+    expect(mutationsWithoutCachePolicy(`const save = useMutation({ onSuccess: () => first() }); const first = () => second(); const second = () => first();`)).toEqual(["save"]);
+    expect(mutationsWithoutCachePolicy(`const save = useMutation({ onSuccess: () => notify() });`)).toEqual(["save"]);
   });
 
   it("invalidates cached handoff preparation after code analysis", async () => {
@@ -65,7 +96,7 @@ describe("React Doctor guardrails", () => {
     await screen.findByRole("region", { name: "Component map suggestions" });
     await waitFor(() =>
       expect(invalidateQueries).toHaveBeenCalledWith({
-        queryKey: figOpsQueryKeys.implementationIntake.workbench("jsx", expect.any(String))
+        queryKey: [...figOpsQueryKeys.implementationIntake.workbench("jsx", expect.any(String)), "ui-source", "current-selection"]
       })
     );
   });

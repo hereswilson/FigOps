@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Code2 } from "lucide-react";
+import { Code2, Save } from "lucide-react";
 import type { PluginBridgeClient } from "@core/plugin-bridge/PluginBridge";
 import type { DesignAst } from "@core/design/DesignAst";
 import { safeExternalHref } from "@core/security/TrustedContent";
@@ -15,7 +15,7 @@ import type {
 } from "../PublicAPI/contracts";
 import {
   ApproveDesignUpdateCommand,
-  GetComponentWorkbenchQuery
+  SaveDesignComparisonBaselineCommand
 } from "../PublicAPI/messages";
 import {
   groupImplementationDifferences,
@@ -33,15 +33,9 @@ interface ImplementationIntakePanelProps {
   readonly designAst?: DesignAst;
 }
 
-const emptyDesignAst: DesignAst = {
-  sourceNodeIds: [],
-  roots: [],
-  warnings: []
-};
-
 export const ImplementationIntakePanel = ({
   bridge,
-  designAst = emptyDesignAst
+  designAst
 }: ImplementationIntakePanelProps) => {
   const queryClient = useQueryClient();
   const [source, setSource] = useState("");
@@ -63,7 +57,7 @@ export const ImplementationIntakePanel = ({
     "ui-source"
   );
   const result = comparisonQuery.data ?? null;
-  const workbenchKey = `${sourceKind}:${implementationSourceFingerprint(source)}`;
+  const workbenchKey = JSON.stringify(workbenchQueryOptions.queryKey);
   const activeWorkbench = workbench?.key === workbenchKey ? workbench.value : null;
   const approveMutation = useMutation({
     mutationFn: (request: {
@@ -81,8 +75,7 @@ export const ImplementationIntakePanel = ({
     }
   });
   const workbenchMutation = useMutation({
-    mutationFn: () =>
-      bridge.send(new GetComponentWorkbenchQuery(designAst, source, sourceKind, "ui-source")),
+    mutationFn: () => queryClient.fetchQuery(workbenchQueryOptions),
     onSuccess: (readModel) => {
       setWorkbench({ key: workbenchKey, value: readModel });
       queryClient.setQueryData(workbenchQueryOptions.queryKey, readModel);
@@ -90,6 +83,13 @@ export const ImplementationIntakePanel = ({
         queryKey: workbenchQueryOptions.queryKey
       });
       setMessage("Component map suggestions built.");
+    }
+  });
+  const baselineMutation = useMutation({
+    mutationFn: () => bridge.send(new SaveDesignComparisonBaselineCommand()),
+    onSuccess: async () => {
+      await workbenchMutation.mutateAsync();
+      setMessage("Comparison baseline saved.");
     }
   });
   const differenceGroups = useMemo(
@@ -187,6 +187,11 @@ export const ImplementationIntakePanel = ({
       </details>
       {message ? <p role="status">{message}</p> : null}
       {activeWorkbench ? <ComponentWorkbenchView readModel={activeWorkbench} /> : null}
+      {activeWorkbench ? (
+        <button className="button-secondary" type="button" disabled={baselineMutation.isPending} onClick={() => baselineMutation.mutate()}>
+          <Save size={16} /> Save comparison baseline
+        </button>
+      ) : null}
       {result ? (
         <div className="stack" aria-live="polite">
           <h3>Design differences</h3>
@@ -455,7 +460,7 @@ const DesignChangeComparisonView = ({
       <div className="status-row">
         <h4>Design change comparison</h4>
         <span className="status-badge">
-          {comparison.changed ? "Changed" : "No changes"}
+          {!comparison.handoffId ? "No baseline" : comparison.changed ? "Changed" : "No changes"}
         </span>
       </div>
       <p>{comparison.summary}</p>

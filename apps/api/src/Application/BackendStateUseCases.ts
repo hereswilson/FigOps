@@ -83,6 +83,10 @@ export class QueueHandoffSyncUseCase {
   constructor(private readonly dependencies: BackendStateUseCaseDependencies) {}
 
   async execute(request: HandoffSyncRequest): Promise<HandoffSyncResponse> {
+    if (!this.dependencies.backendJobs || !this.dependencies.workQueue) {
+      throw new BackendStateStorageNotConfiguredError();
+    }
+
     await assertActiveSession(this.dependencies.pluginSessions, request.sessionId, this.dependencies.now);
 
     const usageEvent = await this.dependencies.usageEvents.recordUsage({
@@ -92,7 +96,7 @@ export class QueueHandoffSyncUseCase {
       occurredAt: this.dependencies.now()
     });
 
-    const queuedJob = await this.queueBackendJob("handoff-sync", request);
+    const queuedJob = await queueBackendJob(this.dependencies, "handoff-sync", request);
 
     if (!request.generatedArtifact) {
       return handoffSyncResponse(usageEvent.id, undefined, queuedJob);
@@ -106,13 +110,6 @@ export class QueueHandoffSyncUseCase {
 
     return handoffSyncResponse(usageEvent.id, asset.key, queuedJob);
   }
-
-  private queueBackendJob(
-    kind: BackendJobKind,
-    payload: unknown
-  ): Promise<BackendJobRecord | undefined> {
-    return queueBackendJob(this.dependencies, kind, payload);
-  }
 }
 
 export class IngestProviderWebhookEventUseCase {
@@ -120,9 +117,6 @@ export class IngestProviderWebhookEventUseCase {
 
   async execute(request: ProviderWebhookEventRequest): Promise<ProviderWebhookEventResponse> {
     const queuedJob = await queueBackendJob(this.dependencies, "provider-webhook", request);
-    if (!queuedJob) {
-      throw new BackendStateStorageNotConfiguredError();
-    }
 
     return {
       status: "queued",
@@ -159,9 +153,9 @@ const queueBackendJob = async (
   dependencies: BackendStateUseCaseDependencies,
   kind: BackendJobKind,
   payload: unknown
-): Promise<BackendJobRecord | undefined> => {
+): Promise<BackendJobRecord> => {
   if (!dependencies.backendJobs || !dependencies.workQueue) {
-    return undefined;
+    throw new BackendStateStorageNotConfiguredError();
   }
 
   const now = dependencies.now();
@@ -186,12 +180,12 @@ const queueBackendJob = async (
 const handoffSyncResponse = (
   usageEventId: string,
   assetKey: string | undefined,
-  queuedJob: BackendJobRecord | undefined
+  queuedJob: BackendJobRecord
 ): HandoffSyncResponse => ({
   status: "queued",
   usageEventId,
   ...(assetKey ? { assetKey } : {}),
-  ...(queuedJob ? { jobId: queuedJob.jobId } : {})
+  jobId: queuedJob.jobId
 });
 
 const backendJobStatusResponse = (job: BackendJobRecord): BackendJobStatusResponse => ({

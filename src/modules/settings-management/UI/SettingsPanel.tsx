@@ -71,7 +71,8 @@ export const SettingsPanel = ({ bridge }: SettingsPanelProps) => {
     onSave: model.save,
     savePending: model.isSavePending
   });
-  const primaryAction = model.isSettingsOperationPending
+  const primaryAction = model.isSettingsOperationPending ||
+    (activeSetupStepId === "choose-providers" && activeSetupStep?.status !== "complete")
     ? { ...activePrimaryAction, disabled: true }
     : activePrimaryAction;
 
@@ -445,6 +446,10 @@ const useSettingsPanelModel = (bridge: PluginBridgeClient) => {
         return;
       }
 
+      if (boundedSetupStepIndex === 0 && setupWizardSteps[0]?.status !== "complete") {
+        return;
+      }
+
       setSetupStepIndex((current) => nextSetupStepIndex(current, setupWizardSteps.length));
     },
     previousSetupStep: () => {
@@ -475,21 +480,34 @@ const useSettingsPanelModel = (bridge: PluginBridgeClient) => {
       });
     },
     updateIssueTracker: (activeIssueTracker: AppSettings["activeIssueTracker"]) => {
+      const sourceControlSelectionConfirmed =
+        settings.sourceControlSelectionConfirmed ?? settings.providerSelectionConfigured;
       clearDiagnostics();
       setDiagnosticsTarget("issueTracker");
       setSetupStepIndex(setupStepIndexAfterProviderChange());
       setDraftSettings({
         ...settings,
-        providerSelectionConfigured: true,
+        providerSelectionConfigured: sourceControlSelectionConfirmed,
+        issueTrackerSelectionConfirmed: true,
+        sourceControlSelectionConfirmed,
+        activeSourceControl: sourceControlSelectionConfirmed ? settings.activeSourceControl : "none",
         activeProvider: activeIssueTracker,
         activeIssueTracker
       });
     },
     updateSourceControl: (activeSourceControl: AppSettings["activeSourceControl"]) => {
+      const issueTrackerSelectionConfirmed =
+        settings.issueTrackerSelectionConfirmed ?? settings.providerSelectionConfigured;
       clearDiagnostics();
-      setDiagnosticsTarget("sourceControl");
+      setDiagnosticsTarget(activeSourceControl === "none" ? "issueTracker" : "sourceControl");
       setSetupStepIndex(setupStepIndexAfterProviderChange());
-      setDraftSettings({ ...settings, providerSelectionConfigured: true, activeSourceControl });
+      setDraftSettings({
+        ...settings,
+        providerSelectionConfigured: issueTrackerSelectionConfirmed,
+        issueTrackerSelectionConfirmed,
+        sourceControlSelectionConfirmed: true,
+        activeSourceControl
+      });
     },
     updateDocumentationProvider: (
       activeDocumentationProvider: AppSettings["activeDocumentationProvider"]

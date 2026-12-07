@@ -12,6 +12,7 @@ describe("backend transport router", () => {
     };
     await seedSession(backendStateRepository);
     const handleRequest = createApiHandler({
+      requiredBearerToken: "plugin-api-token",
       projectRepository: new InMemoryProjectRepository(),
       backendStateRepository,
       workQueue,
@@ -44,6 +45,10 @@ describe("backend transport router", () => {
         kind: "handoff-sync"
       })
     );
+    await expect(backendStateRepository.getBackendJob("job_01hzzzzzzzzzzzzzzzzzzzzzzz")).resolves.toMatchObject({
+      status: "queued",
+      kind: "handoff-sync"
+    });
   });
 
   it("ingests provider webhooks with a provider-specific secret and queues backend work", async () => {
@@ -114,6 +119,7 @@ describe("backend transport router", () => {
       updatedAt: new Date("2026-06-07T12:00:01.000Z")
     });
     const handleRequest = createApiHandler({
+      requiredBearerToken: "plugin-api-token",
       projectRepository: new InMemoryProjectRepository(),
       backendStateRepository
     });
@@ -122,7 +128,8 @@ describe("backend transport router", () => {
       new Request(
         `https://api.figops.test${apiRouteBuilders.backendJobStatus(
           "job_01hzzzzzzzzzzzzzzzzzzzzzzz"
-        )}`
+        )}`,
+        { headers: { authorization: "Bearer plugin-api-token" } }
       )
     );
 
@@ -144,6 +151,7 @@ describe("backend transport router", () => {
       connect: vi.fn(async () => new Response(null, { status: 204 }))
     };
     const handleRequest = createApiHandler({
+      requiredBearerToken: "plugin-api-token",
       projectRepository: new InMemoryProjectRepository(),
       backendStateRepository: new InMemoryBackendStateRepository(),
       realtimeHub
@@ -154,6 +162,7 @@ describe("backend transport router", () => {
         `https://api.figops.test${apiRoutes.realtimeSession}?sessionId=session_01hzzzzzzzzzzzzzzzzzzzzzzz&jobId=job_01hzzzzzzzzzzzzzzzzzzzzzzz`,
         {
           headers: {
+            authorization: "Bearer plugin-api-token",
             Upgrade: "websocket"
           }
         }
@@ -175,6 +184,7 @@ const jsonRequest = (path: string, body: unknown, headers: HeadersInit = {}): Re
     method: "POST",
     headers: {
       "content-type": "application/json",
+      authorization: "Bearer plugin-api-token",
       ...headers
     },
     body: JSON.stringify(body)

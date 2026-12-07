@@ -215,7 +215,8 @@ export const SettingsSelectors = ({
     <label>
       Issue Tracker
       <select
-        value={settings.providerSelectionConfigured ? settings.activeIssueTracker : ""}
+        value={(settings.issueTrackerSelectionConfirmed ?? settings.providerSelectionConfigured)
+          ? settings.activeIssueTracker : ""}
         onChange={(event) =>
           onIssueTrackerChange(event.target.value as AppSettings["activeIssueTracker"])
         }
@@ -233,7 +234,8 @@ export const SettingsSelectors = ({
     <label>
       Source Control
       <select
-        value={settings.providerSelectionConfigured ? settings.activeSourceControl : ""}
+        value={(settings.sourceControlSelectionConfirmed ?? settings.providerSelectionConfigured)
+          ? settings.activeSourceControl : ""}
         onChange={(event) =>
           onSourceControlChange(event.target.value as AppSettings["activeSourceControl"])
         }

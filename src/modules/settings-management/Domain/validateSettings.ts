@@ -53,17 +53,26 @@ export const validateSettings = (settings: AppSettings): SettingsValidationResul
   };
 };
 
-const hasConfiguredProviderSelection = (settings: AppSettings): boolean =>
-  settings.providerSelectionConfigured ||
-  settings.activeIssueTracker !== defaultIssueTrackerProvider ||
-  settings.activeSourceControl !== defaultSourceControlProvider ||
-  Boolean(
-    settings.credentials.azureDevOps ||
+const hasConfiguredProviderSelection = (settings: AppSettings): boolean => {
+  if (
+    settings.issueTrackerSelectionConfirmed !== undefined ||
+    settings.sourceControlSelectionConfirmed !== undefined
+  ) {
+    return settings.issueTrackerSelectionConfirmed === true &&
+      settings.sourceControlSelectionConfirmed === true;
+  }
+
+  return settings.providerSelectionConfigured ||
+    settings.activeIssueTracker !== defaultIssueTrackerProvider ||
+    settings.activeSourceControl !== defaultSourceControlProvider ||
+    Boolean(
+      settings.credentials.azureDevOps ||
       settings.credentials.azureDevOpsServer ||
       settings.credentials.jiraCloud ||
       settings.credentials.jiraDataCenter ||
       settings.credentials.platformProfiles
-  );
+    );
+};
 
 const validateIssueTrackerCredentials = (
   settings: AppSettings,

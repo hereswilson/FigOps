@@ -50,15 +50,15 @@ const credentialSectionsForSettings = (
     });
   };
 
-  if (settings.providerSelectionConfigured) {
+  if (settings.issueTrackerSelectionConfirmed ?? settings.providerSelectionConfigured) {
     pushCredentialSection(settings.activeIssueTracker, "issueTracker");
+  }
 
-    if (
-      settings.activeSourceControl !== "none" &&
-      settings.activeSourceControl !== settings.activeIssueTracker
-    ) {
-      pushCredentialSection(settings.activeSourceControl, "sourceControl");
-    }
+  if (
+    (settings.sourceControlSelectionConfirmed ?? settings.providerSelectionConfigured) &&
+    settings.activeSourceControl !== "none"
+  ) {
+    pushCredentialSection(settings.activeSourceControl, "sourceControl");
   }
 
   pushCredentialSection(settings.activeDocumentationProvider, "documentation");

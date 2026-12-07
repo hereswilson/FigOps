@@ -16,7 +16,10 @@ import {
   sourceControlProviderKinds
 } from "@core/platform/TrackerProviderKind";
 import { InMemoryStorageProvider } from "@core/storage/InMemoryStorageProvider";
-import { CodegenMessageTypes } from "@modules/code-generation/PublicAPI";
+import {
+  CodegenMessageTypes,
+  SaveLocalPreviewHandoffPackageCommand
+} from "@modules/code-generation/PublicAPI";
 import { DocumentationMessageTypes } from "@modules/documentation-management/PublicAPI";
 import { ImplementationIntakeMessageTypes } from "@modules/implementation-intake/PublicAPI";
 import {
@@ -159,15 +162,44 @@ describe("app composition", () => {
       CodegenMessageTypes.generateSnippet,
       CodegenMessageTypes.getHandoffPreparation,
       CodegenMessageTypes.getSelectionSnapshot,
+      CodegenMessageTypes.getDesignAst,
+      CodegenMessageTypes.saveLocalPreviewHandoffPackage,
       CodegenMessageTypes.setFramework
     ]);
     expect(codegenRegistration.events).toEqual([]);
     expect(intakeRegistration.requests).toEqual([
       ImplementationIntakeMessageTypes.compareImplementation,
       ImplementationIntakeMessageTypes.getComponentWorkbench,
-      ImplementationIntakeMessageTypes.approveDesignUpdate
+      ImplementationIntakeMessageTypes.approveDesignUpdate,
+      ImplementationIntakeMessageTypes.saveDesignComparisonBaseline
     ]);
     expect(intakeRegistration.events).toEqual([]);
+  });
+
+  it("routes local preview handoff saves through code-generation composition without backend deployment", async () => {
+    const mediator = new Mediator();
+
+    registerCodeGenerationComposition({
+      mediator,
+      registration: createMediatorRegistration(mediator),
+      runtime: "memory",
+      storage: new InMemoryStorageProvider()
+    });
+
+    await expect(
+      mediator.send(
+        new SaveLocalPreviewHandoffPackageCommand(
+          "# Preview\nAuthorization: Bearer secret-token",
+          "token=summary-secret",
+          "handoff-preview.md",
+          "github"
+        )
+      )
+    ).resolves.toMatchObject({
+      detail: "Local preview backend stored this handoff on this device only.",
+      statusLabel: "Saved locally",
+      usageEventId: expect.stringMatching(/^usage_/)
+    });
   });
 
   it("keeps documentation registration focused on documentation messages", () => {

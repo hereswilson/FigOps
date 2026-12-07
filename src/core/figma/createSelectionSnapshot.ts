@@ -2,7 +2,29 @@ import type { SelectionNodeSnapshot, SelectionSnapshot } from "./SelectionSnapsh
 
 export interface CreateSelectionSnapshotOptions {
   readonly resolveVariableName?: (id: string) => string | undefined;
+  readonly resolveComponentName?: (id: string) => string | undefined;
 }
+
+export const createSelectionSnapshotFromNodesAsync = async (
+  nodes: readonly SceneNode[],
+  options: CreateSelectionSnapshotOptions = {}
+): Promise<SelectionSnapshot> => {
+  const componentNames = new Map<string, string>();
+  const visit = async (node: SceneNode): Promise<void> => {
+    if (node.type === "INSTANCE") {
+      const component = await node.getMainComponentAsync();
+      if (component) componentNames.set(node.id, component.name);
+    }
+    if ("children" in node) {
+      for (const child of node.children) await visit(child);
+    }
+  };
+  for (const node of nodes) await visit(node);
+  return createSelectionSnapshotFromNodes(nodes, {
+    ...options,
+    resolveComponentName: (id) => componentNames.get(id) ?? options.resolveComponentName?.(id)
+  });
+};
 
 export const createSelectionSnapshotFromNodes = (
   nodes: readonly SceneNode[],
@@ -18,8 +40,7 @@ export const createNodeSnapshot = (
 ): SelectionNodeSnapshot => {
   const maybeText = "characters" in node ? node.characters : undefined;
   const maybeChildren = "children" in node ? node.children.map((child) => createNodeSnapshot(child, options)) : undefined;
-  const maybeComponent =
-    node.type === "INSTANCE" && "mainComponent" in node ? node.mainComponent?.name : undefined;
+  const maybeComponent = node.type === "INSTANCE" ? options.resolveComponentName?.(node.id) : undefined;
 
   return {
     id: node.id,

@@ -28,6 +28,7 @@ describe("FigOps API Worker router", () => {
     const repository = new InMemoryProjectRepository();
     const createSpy = vi.spyOn(repository, "create");
     const handleRequest = createApiHandler({
+      requiredBearerToken: "plugin-api-token",
       projectRepository: repository,
       allowedCorsOrigins: ["null"]
     });
@@ -51,6 +52,7 @@ describe("FigOps API Worker router", () => {
     const repository = new InMemoryProjectRepository();
     const createSpy = vi.spyOn(repository, "create");
     const handleRequest = createApiHandler({
+      requiredBearerToken: "plugin-api-token",
       projectRepository: repository,
       allowedCorsOrigins: ["null"]
     });
@@ -96,6 +98,7 @@ describe("FigOps API Worker router", () => {
   it("creates plugin sessions through the backend state port", async () => {
     const backendStateRepository = new InMemoryBackendStateRepository();
     const handleRequest = createApiHandler({
+      requiredBearerToken: "plugin-api-token",
       projectRepository: new InMemoryProjectRepository(),
       backendStateRepository,
       createSessionId: () => "session_01hzzzzzzzzzzzzzzzzzzzzzzz",
@@ -128,6 +131,7 @@ describe("FigOps API Worker router", () => {
     const backendStateRepository = new InMemoryBackendStateRepository();
     await seedSession(backendStateRepository);
     const handleRequest = createApiHandler({
+      requiredBearerToken: "plugin-api-token",
       projectRepository: new InMemoryProjectRepository(),
       backendStateRepository,
       createUsageEventId: () => "usage_01hzzzzzzzzzzzzzzzzzzzzzzz",
@@ -157,6 +161,7 @@ describe("FigOps API Worker router", () => {
     const backendStateRepository = new InMemoryBackendStateRepository();
     const recordUsage = vi.spyOn(backendStateRepository, "recordUsage");
     const handleRequest = createApiHandler({
+      requiredBearerToken: "plugin-api-token",
       projectRepository: new InMemoryProjectRepository(),
       backendStateRepository,
       now: () => new Date("2026-06-05T12:00:00.000Z")
@@ -204,7 +209,7 @@ describe("FigOps API Worker router", () => {
       jsonRequest(apiRoutes.usage, {
         sessionId: "session_01hzzzzzzzzzzzzzzzzzzzzzzz",
         eventName: "handoff.opened"
-      })
+      }, { authorization: "" })
     );
     const accepted = await handleRequest(
       jsonRequest(
@@ -229,8 +234,11 @@ describe("FigOps API Worker router", () => {
     const backendStateRepository = new InMemoryBackendStateRepository();
     await seedSession(backendStateRepository);
     const handleRequest = createApiHandler({
+      requiredBearerToken: "plugin-api-token",
       projectRepository: new InMemoryProjectRepository(),
       backendStateRepository,
+      workQueue: { enqueue: vi.fn(async () => undefined) },
+      createJobId: () => "job_01hzzzzzzzzzzzzzzzzzzzzzzz",
       createUsageEventId: () => "usage_01hzzzzzzzzzzzzzzzzzzzzzzz",
       createAssetKey: () => "assets/handoff.json",
       now: () => new Date("2026-06-05T12:00:00.000Z"),
@@ -255,6 +263,7 @@ describe("FigOps API Worker router", () => {
       ok: true,
       data: {
         status: "queued",
+        jobId: "job_01hzzzzzzzzzzzzzzzzzzzzzzz",
         usageEventId: "usage_01hzzzzzzzzzzzzzzzzzzzzzzz",
         assetKey: "assets/handoff.json",
       },
@@ -265,7 +274,7 @@ describe("FigOps API Worker router", () => {
   it("validates project creation requests before calling the repository", async () => {
     const repository = new InMemoryProjectRepository();
     const createSpy = vi.spyOn(repository, "create");
-    const handleRequest = createApiHandler({ projectRepository: repository });
+    const handleRequest = createApiHandler({ projectRepository: repository, requiredBearerToken: "plugin-api-token" });
 
     const response = await handleRequest(
       jsonRequest(apiRoutes.projects, {
@@ -287,6 +296,7 @@ describe("FigOps API Worker router", () => {
   it("creates projects through an injected application port", async () => {
     const repository = new InMemoryProjectRepository();
     const handleRequest = createApiHandler({
+      requiredBearerToken: "plugin-api-token",
       projectRepository: repository,
       createId: () => "project_01hzzzzzzzzzzzzzzzzzzzzzzz",
       now: () => new Date("2026-06-05T12:00:00.000Z"),
@@ -314,6 +324,7 @@ describe("FigOps API Worker router", () => {
 
   it("keeps storage-unconfigured failures explicit for the backend scaffold", async () => {
     const handleRequest = createApiHandler({
+      requiredBearerToken: "plugin-api-token",
       projectRepository: new UnconfiguredProjectRepository(),
       createId: () => "project_01hzzzzzzzzzzzzzzzzzzzzzzz",
     });
@@ -340,6 +351,7 @@ const jsonRequest = (path: string, body: unknown, headers: HeadersInit = {}): Re
     method: "POST",
     headers: {
       "content-type": "application/json",
+      authorization: "Bearer plugin-api-token",
       ...headers,
     },
     body: JSON.stringify(body),

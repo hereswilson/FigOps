@@ -20,6 +20,7 @@ describe("backend production hardening", () => {
       record: vi.fn()
     };
     const handleRequest = createApiHandler({
+      requiredBearerToken: "secret-token",
       projectRepository: new InMemoryProjectRepository(),
       createCorrelationId: () => "corr_01hzzzzzzzzzzzzzzzzzzzzzzz",
       observer
@@ -64,6 +65,7 @@ describe("backend production hardening", () => {
     const backendStateRepository = new InMemoryBackendStateRepository();
     const recordUsage = vi.spyOn(backendStateRepository, "recordUsage");
     const handleRequest = createApiHandler({
+      requiredBearerToken: "plugin-api-token",
       projectRepository: new InMemoryProjectRepository(),
       backendStateRepository,
       maxRequestBodyBytes: 16
@@ -76,7 +78,7 @@ describe("backend production hardening", () => {
           eventName: "handoff.opened",
           extra: "x".repeat(100)
         }),
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", authorization: "Bearer plugin-api-token" },
         method: "POST"
       })
     );
@@ -100,6 +102,7 @@ describe("backend production hardening", () => {
       now: () => 0
     });
     const handleRequest = createApiHandler({
+      requiredBearerToken: "plugin-api-token",
       projectRepository: new InMemoryProjectRepository(),
       backendStateRepository,
       rateLimiter
@@ -128,6 +131,7 @@ const usageRequest = (): Request =>
     }),
     headers: {
       "content-type": "application/json",
+      authorization: "Bearer plugin-api-token",
       "x-forwarded-for": "203.0.113.10"
     },
     method: "POST"

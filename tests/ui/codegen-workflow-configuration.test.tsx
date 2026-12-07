@@ -47,6 +47,12 @@ describe("codegen workflow configuration", () => {
           } as TResponse;
         }
 
+        if (message.type === "codegen.getHandoffPreparation") {
+          return { ...handoffPreparationReadModel(), snippet: {
+            title: "Email", code: "<table><tr><td>Generated</td></tr></table>", fileExtension: ".html", framework: message.framework, language: "HTML", imports: [], sourceNodeIds: ["button"]
+          } } as TResponse;
+        }
+
         return {} as TResponse;
       }) as unknown as PluginBridgeClient["send"],
       publish: vi.fn()

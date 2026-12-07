@@ -67,6 +67,8 @@ export interface QaSettings {
 
 export interface AppSettings {
   readonly providerSelectionConfigured: boolean;
+  readonly issueTrackerSelectionConfirmed?: boolean;
+  readonly sourceControlSelectionConfirmed?: boolean;
   readonly activeProvider: TrackerProviderKind;
   readonly activeIssueTracker: TrackerProviderKind;
   readonly activeSourceControl: SourceControlProviderKind;

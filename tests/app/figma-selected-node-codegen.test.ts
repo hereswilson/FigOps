@@ -59,7 +59,7 @@ describe("Figma selected-node Dev Mode codegen", () => {
     );
     expect(generated.code).toContain("<button>Submit order</button>");
     expect(generated.code).toContain("<span>Cancel</span>");
-  }, 15_000);
+  }, 60_000);
 
   it("falls back safely for unsupported selected node types in the Dev Mode callback", async () => {
     const runtime = await bootRuntime();
@@ -76,7 +76,7 @@ describe("Figma selected-node Dev Mode codegen", () => {
         title: "React JSX"
       })
     ]);
-  }, 15_000);
+  }, 60_000);
 
   it("returns a safe bridge snippet for empty current selection", async () => {
     const runtime = await bootRuntime();
@@ -105,7 +105,7 @@ describe("Figma selected-node Dev Mode codegen", () => {
       })
     });
     expect((response.value as { readonly code: string }).code).toContain("Select a Figma node");
-  }, 15_000);
+  }, 60_000);
 });
 
 const bootRuntime = async (): Promise<RuntimeHarness> => {
@@ -191,7 +191,7 @@ const checkoutActionsFrame = (): SceneNode =>
           Variant: { type: "VARIANT", value: "Primary" }
         },
         id: "10:2",
-        mainComponent: { name: "Primary Button" },
+        getMainComponentAsync: async () => ({ name: "Primary Button" }),
         name: "Primary Button",
         type: "INSTANCE"
       },

@@ -125,7 +125,7 @@ export const createApiHandler = (dependencies: ApiHandlerDependencies): ApiHandl
         );
       }
 
-      const authResponse = enforceMutationAuth(request, url, context, dependencies);
+      const authResponse = enforceRouteAuth(request, url, context, dependencies);
       if (authResponse) {
         return await finalizeResponse(authResponse, request, url, route, context, nowMs, dependencies);
       }
@@ -510,18 +510,34 @@ const parseJsonBody = async (
   }
 
   try {
-    const text = await request.text();
-    const bodySize = new TextEncoder().encode(text).byteLength;
-    if (bodySize > maxBytes) {
-      return {
-        ok: false,
-        response: errorResponse(
-          413,
-          "payload-too-large",
-          `Request body must be ${maxBytes} bytes or fewer.`,
-          context
-        )
-      };
+    const reader = request.body?.getReader();
+    const decoder = new TextDecoder();
+    let text = "";
+    let bodySize = 0;
+    if (reader) {
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          bodySize += value.byteLength;
+          if (bodySize > maxBytes) {
+            await reader.cancel().catch(() => undefined);
+            return {
+              ok: false,
+              response: errorResponse(
+                413,
+                "payload-too-large",
+                `Request body must be ${maxBytes} bytes or fewer.`,
+                context
+              )
+            };
+          }
+          text += decoder.decode(value, { stream: true });
+        }
+        text += decoder.decode();
+      } finally {
+        reader.releaseLock();
+      }
     }
 
     return {
@@ -603,13 +619,18 @@ const enforceCors = (
   return errorResponse(403, "forbidden", "Request origin is not allowed.", context);
 };
 
-const enforceMutationAuth = (
+const enforceRouteAuth = (
   request: Request,
   url: URL,
   context: BackendRequestContext,
   dependencies: ApiHandlerDependencies
 ): Response | undefined => {
-  if (request.method === "GET" || request.method === "OPTIONS") {
+  if (
+    !isKnownRoute(url.pathname) ||
+    url.pathname === apiRoutes.health ||
+    url.pathname === apiRoutes.authStart ||
+    url.pathname === apiRoutes.authCallback
+  ) {
     return undefined;
   }
 
@@ -617,17 +638,7 @@ const enforceMutationAuth = (
     return enforceWebhookSecret(request, context, dependencies);
   }
 
-  const requiredToken = dependencies.requiredBearerToken?.trim();
-  if (!requiredToken) {
-    return undefined;
-  }
-
-  const authorization = request.headers.get("authorization") ?? "";
-  if (authorization !== `Bearer ${requiredToken}`) {
-    return errorResponse(401, "unauthorized", "API credentials are missing or invalid.", context);
-  }
-
-  return undefined;
+  return enforceBearerToken(request, context, dependencies);
 };
 
 const enforceWebhookSecret = (
@@ -637,7 +648,7 @@ const enforceWebhookSecret = (
 ): Response | undefined => {
   const requiredWebhookSecret = dependencies.requiredWebhookSecret?.trim();
   if (!requiredWebhookSecret) {
-    return enforceBearerToken(request, context, dependencies);
+    return errorResponse(503, "internal-error", "Webhook authentication is not configured.", context);
   }
 
   const actualSecret = request.headers.get("x-figops-webhook-secret")?.trim() ?? "";
@@ -655,7 +666,7 @@ const enforceBearerToken = (
 ): Response | undefined => {
   const requiredToken = dependencies.requiredBearerToken?.trim();
   if (!requiredToken) {
-    return undefined;
+    return errorResponse(503, "internal-error", "API authentication is not configured.", context);
   }
 
   const authorization = request.headers.get("authorization") ?? "";

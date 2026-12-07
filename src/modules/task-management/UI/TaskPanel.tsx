@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useReducer, useState } from "react";
 import type { PluginBridgeClient } from "@core/plugin-bridge/PluginBridge";
+import { AppError } from "@core/errors/AppError";
 import { figOpsQueryKeys } from "@core/ui/queryKeys";
 import type {
   TaskLocalAuditTimelineDto,
@@ -224,12 +225,7 @@ const useTaskPanelController = (
     }
   });
   const pushSpecMutation = useMutation({
-    mutationFn: (id: string) =>
-      bridge.send(
-        new PushDesignSpecCommand(id, "Design spec exported from FigOps.", {
-          "color.primary": "#2563eb"
-        })
-    ),
+    mutationFn: (id: string) => bridge.send(new PushDesignSpecCommand(id, "")),
     onSuccess: (result, id) => {
       patchState({ message: result ? "Design spec recorded." : "Design spec queued locally." });
       void queryClient.invalidateQueries({ queryKey: figOpsQueryKeys.task.trackedItem(id) });
@@ -238,6 +234,13 @@ const useTaskPanelController = (
         invalidateOutbox();
       }
       invalidateAuditTimeline();
+    },
+    onError: (error) => {
+      patchState({
+        message: error instanceof AppError
+          ? error.message
+          : "Design spec could not be prepared. Select a frame or component and retry."
+      });
     }
   });
   const syncCanvasMutation = useMutation({

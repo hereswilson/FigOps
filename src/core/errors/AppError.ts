@@ -124,6 +124,7 @@ export const redactSensitiveText = (value: string): string => {
       /(Authorization\s*:\s*)(Bearer|Basic|token)\s+[A-Za-z0-9._~+/=-]+/gi,
       `$1$2 ${REDACTED}`
     )
+    .replace(/\b(Bearer)\s+[A-Za-z0-9._~+/=-]+/gi, `$1 ${REDACTED}`)
     .replace(/(https?:\/\/)([^/:@\s]+):([^/@\s]+)@/gi, `$1$2:${REDACTED}@`)
     .replace(
       /\b(?:github_pat_[A-Za-z0-9_]+|gh[pousr]_[A-Za-z0-9_]+|glpat-[A-Za-z0-9_-]+|bbt_[A-Za-z0-9_-]+)\b/g,

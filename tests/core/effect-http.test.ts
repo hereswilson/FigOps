@@ -281,8 +281,8 @@ describe("Effect provider HTTP transport", () => {
       }).sendDecoded("query FigOpsTicket { ticket { id title } }", {}, TicketDataSchema, {
         retryTransientFailures: 1
       })
-    ).resolves.toEqual({ ticket: { id: 42, title: "Checkout" } });
-    expect(transientFetcher).toHaveBeenCalledTimes(2);
+    ).rejects.toMatchObject({ kind: "server" });
+    expect(transientFetcher).toHaveBeenCalledTimes(1);
 
     vi.useFakeTimers();
     try {

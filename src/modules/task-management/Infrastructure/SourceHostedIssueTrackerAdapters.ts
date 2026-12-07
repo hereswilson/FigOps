@@ -109,6 +109,34 @@ import {
   trustedShortProviderText
 } from "./ProviderContentTrust";
 
+const collectNumberedIssuePages = async <TItem>(request: {
+  readonly http: EffectJsonHttpClient;
+  readonly url: string;
+  readonly schema: Schema.Schema<readonly TItem[], any, never>;
+  readonly headers: Record<string, string>;
+  readonly provider: string;
+}): Promise<readonly TItem[]> => {
+  const budget = new ProviderPaginationBudget({
+    operation: "sprint coverage",
+    provider: request.provider
+  });
+  const url = new URL(request.url);
+  const items: TItem[] = [];
+  let pageNumber = 1;
+
+  while (true) {
+    budget.beforeFetch();
+    const page = await request.http.getJsonDecoded(url.toString(), request.schema, {
+      headers: request.headers,
+      ...defaultProviderRequestOptions
+    });
+    items.push(...page);
+    if (page.length < 100) return items;
+    // Keep pagination on the validated endpoint, never a provider-returned URL.
+    url.searchParams.set("page", String(++pageNumber));
+  }
+};
+
 export class GitHubIssueTrackerAdapter
   implements ITaskTrackerReader, ITaskCommentWriter, IHandoffStatusWriter, INativeFieldDiscovery
 {
@@ -137,7 +165,7 @@ export class GitHubIssueTrackerAdapter
 
     return {
       provider: connection.provider,
-      id: String(issue.id ?? request.itemId),
+      id: String(issue.number ?? request.itemId),
       key: String(issue.number ?? request.itemId),
       title: trustedShortProviderText(issue.title),
       state: trustedShortProviderText(issue.state),
@@ -158,15 +186,17 @@ export class GitHubIssueTrackerAdapter
   async getSprintCoverage(request: SprintCoverageRequest): Promise<SprintCoverage> {
     const connection = assertGitHub(request.connection);
     const repository = repositoryParts(connection, "GitHub");
-    const issues = await this.getJson<readonly GitHubIssueDto[]>(
-      connection,
-      githubIssuesPath(repository, {
+    const issues = await collectNumberedIssuePages<GitHubIssueDto>({
+      http: this.http,
+      url: `${githubApiBaseUrl(connection)}${githubIssuesPath(repository, {
         state: "all",
         labels: request.sprintName,
         per_page: 100
-      }),
-      GitHubIssueListSchema
-    );
+      })}`,
+      schema: GitHubIssueListSchema,
+      headers: githubHeaders(connection),
+      provider: "GitHub"
+    });
     const issueIds = arrayOrEmpty<GitHubIssueDto>(issues).flatMap((issue) =>
       issue.pull_request ? [] : [String(issue.number ?? issue.id ?? "")]
     );
@@ -278,7 +308,7 @@ export class GitLabIssueTrackerAdapter
 
     return {
       provider: connection.provider,
-      id: String(issue.id ?? request.itemId),
+      id: String(issue.iid ?? request.itemId),
       key: String(issue.iid ?? request.itemId),
       title: trustedShortProviderText(issue.title),
       state: trustedShortProviderText(issue.state),
@@ -298,14 +328,16 @@ export class GitLabIssueTrackerAdapter
 
   async getSprintCoverage(request: SprintCoverageRequest): Promise<SprintCoverage> {
     const connection = assertGitLab(request.connection);
-    const issues = await this.getJson<readonly GitLabIssueDto[]>(
-      connection,
-      gitlabIssuesPath(connection, {
+    const issues = await collectNumberedIssuePages<GitLabIssueDto>({
+      http: this.http,
+      url: `${gitlabApiBaseUrl(connection)}${gitlabIssuesPath(connection, {
         iteration_title: request.sprintName,
         per_page: 100
-      }),
-      GitLabIssueListSchema
-    );
+      })}`,
+      schema: GitLabIssueListSchema,
+      headers: gitlabHeaders(connection),
+      provider: "GitLab"
+    });
     const issueIds = arrayOrEmpty<GitLabIssueDto>(issues).map((issue) =>
       String(issue.iid ?? issue.id ?? "")
     );

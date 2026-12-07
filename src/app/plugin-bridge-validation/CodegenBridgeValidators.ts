@@ -9,6 +9,10 @@ import {
   validateFields,
   validateInOrder,
   validateOptionalEnum,
+  validateOptionalStringField,
+  validateStringField,
+  maxLongText,
+  maxShortText,
   type MessageShapeValidatorMap
 } from "./BridgeValidationShared";
 
@@ -30,6 +34,19 @@ export const codegenRequestValidators: MessageShapeValidatorMap = {
       ])
     ),
   [CodegenMessageTypes.getSelectionSnapshot]: noPayload,
+  [CodegenMessageTypes.getDesignAst]: noPayload,
+  [CodegenMessageTypes.saveLocalPreviewHandoffPackage]: (message) =>
+    validateFields(
+      message,
+      ["artifactText", "fileName", "payloadSummary", "targetProvider", "type"],
+      () =>
+        validateInOrder([
+          () => validateStringField(message, "artifactText", { maxLength: maxLongText }),
+          () => validateStringField(message, "payloadSummary", { maxLength: maxShortText }),
+          () => validateStringField(message, "fileName", { maxLength: 160 }),
+          () => validateOptionalStringField(message, "targetProvider", { maxLength: 80 })
+        ])
+    ),
   [CodegenMessageTypes.setFramework]: (message) =>
     validateFields(message, ["framework", "type"], () =>
       validateEnum(message, "framework", codegenFrameworks)

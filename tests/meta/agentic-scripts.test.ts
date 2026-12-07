@@ -13,6 +13,147 @@ import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 describe("agentic harness scripts", () => {
+  it.each([
+    "src/core/security/TrustedContent.ts",
+    "src/core/errors/AppError.ts",
+    "src/core/messaging/Mediator.ts",
+    "src/core/http/ProviderHttp.ts",
+    "src/core/cache/CacheProvider.ts",
+    "src/app/queryErrorEvents.ts",
+    "packages/contracts/src/validation.ts"
+  ])("selects behavioral verification for shared source %s", (file) => {
+    const result = JSON.parse(runNodeScript("scripts/select-test-lanes.mjs", [
+      "--files", file, "--json"
+    ])) as { scripts: string[]; reasons: Record<string, string[]> };
+
+    expect(result.scripts).toContain("test");
+    expect(result.reasons.test).toContain(file);
+  });
+
+  it.each([false, true])("records unavailable OSV execution as blocked (throws: %s)", async (throws) => {
+    const { collectCommandResults, buildReleaseEvidence, evaluateReleaseEvidenceClaim } = await import(
+      "../../scripts/write-release-evidence.mjs"
+    );
+    const results = collectCommandResults({
+      commandRunner: (command) => {
+        if (command.script === "security:osv") {
+          if (throws) throw Object.assign(new Error("OSV scanner unavailable."), { status: 2 });
+          return { exitCode: 2 };
+        }
+        return { exitCode: 0 };
+      },
+      now: () => new Date("2026-06-09T12:00:00.000Z")
+    });
+    const evidence = buildReleaseEvidence({ commandResults: results });
+
+    expect(evidence.commands.find((command) => command.script === "security:osv")).toMatchObject({
+      status: "blocked", exitCode: 2
+    });
+    expect(evaluateReleaseEvidenceClaim(evidence, { claim: "public-figma-community-release" }).blockers)
+      .toContain("Command security:osv is blocked.");
+  });
+
+  it.each(["blocked", "skipped"])("does not certify %s OSV evidence as scanned", async (status) => {
+    const { buildReleaseEvidence, evaluateReleaseEvidenceClaim } = await import(
+      "../../scripts/write-release-evidence.mjs"
+    );
+    const evidence = buildReleaseEvidence({
+      commandResults: [{ script: "security:osv", status, exitCode: 0 }]
+    });
+    expect(evaluateReleaseEvidenceClaim(evidence, { claim: "public-figma-community-release" }).blockers)
+      .toContain("Command security:osv is blocked.");
+  });
+
+  it("preserves the actual imported preflight command and profile", () => {
+    const cwd = makeTempDir();
+    const resultPath = join(cwd, "results.json");
+    const command = "pnpm figma:preflight --profile internal-wildcard-pilot";
+    writeFileSync(resultPath, JSON.stringify([
+      { ...passedCommand("figma:preflight"), command, profile: "internal-wildcard-pilot" }
+    ]));
+
+    try {
+      const result = JSON.parse(runNodeScript("scripts/write-release-evidence.mjs", [
+        "--record-results", resultPath, "--json"
+      ], { cwd })) as { commands: { script: string; command: string; profile?: string }[] };
+
+      expect(result.commands.find((row) => row.script === "figma:preflight")).toMatchObject({
+        command, profile: "internal-wildcard-pilot"
+      });
+    } finally {
+      rmSync(cwd, { force: true, recursive: true });
+    }
+  });
+
+  it.each([
+    { command: "pnpm figma:preflight --profile internal-wildcard-pilot" },
+    { command: "pnpm figma:preflight", profile: "internal-wildcard-pilot" },
+    { command: "node scripts/figma-import-preflight.mjs --profile internal-wildcard-pilot" }
+  ])("blocks non-release preflight evidence %j", async (recorded) => {
+    const { buildReleaseEvidence, evaluateReleaseEvidenceClaim } = await import(
+      "../../scripts/write-release-evidence.mjs"
+    );
+    const evidence = buildReleaseEvidence({
+      commandResults: [{ ...passedCommand("figma:preflight"), ...recorded }]
+    });
+    const evaluation = evaluateReleaseEvidenceClaim(evidence, { claim: "local-development-demo" });
+
+    expect(evaluation.blockers).toContain("Command figma:preflight did not use the release command/profile.");
+  });
+
+  it.each([
+    "apps/api/src/Presentation/ApiRouter.ts",
+    "apps/api/migrations/0001_backend_state.sql",
+    "apps/api/wrangler.toml",
+    "packages/contracts/package.json",
+    "packages/shared/src/index.ts"
+  ])("invalidates backend claim evidence after %s changes", async (file) => {
+    const { evaluateReleaseEvidenceClaim } = await import("../../scripts/write-release-evidence.mjs") as {
+      evaluateReleaseEvidenceClaim: (evidence: unknown, options: {
+        claim: string; evidenceRoot: string; sourceRoot: string;
+      }) => { ready: boolean; blockers: readonly string[] };
+    };
+    const cwd = makeTempDir();
+    const sourcePath = join(cwd, file);
+    mkdirSync(resolve(sourcePath, ".."), { recursive: true });
+    writeFileSync(sourcePath, "fixture");
+    const before = new Date("2026-06-09T11:00:00.000Z");
+    const after = new Date("2026-06-09T12:05:00.000Z");
+    utimesSync(sourcePath, before, before);
+    mkdirSync(join(cwd, "docs"), { recursive: true });
+    writeFileSync(join(cwd, "docs", "release-evidence-ledger.md"), "Fixture reviews only.");
+    const evidence = {
+      commands: [directPassedCommand("test:backend")],
+      artifactProvenance: ["dist/manifest.json", "dist/plugin.js", "dist/ui.html"].map(validArtifactProvenance),
+      manualEvidence: [
+        directPassedManualEvidence("known-limitations-review", validKnownLimitationsNotes()),
+        directPassedManualEvidence("deployed-backend-smoke",
+          "deployed Worker/API endpoint; configured bindings; CORS; health route; version/build identity; basic failure envelope"),
+        directPassedManualEvidence("backend-tenant-security-review",
+          "tenant isolation; auth/session handling; secret custody; OAuth/webhook boundaries; rate limiting; audit records; redaction; data retention"),
+        directPassedManualEvidence("backend-ha-sla-review",
+          "deployment topology; incident response; monitoring/alerting; backup/restore; load evidence; operational ownership")
+      ]
+    };
+    const options = { claim: "backend-enabled-enterprise-release", evidenceRoot: cwd, sourceRoot: cwd };
+
+    try {
+      expect(evaluateReleaseEvidenceClaim(evidence, options).blockers).toEqual([]);
+      utimesSync(sourcePath, after, after);
+      const evaluation = evaluateReleaseEvidenceClaim(evidence, options);
+
+      expect(evaluation.ready).toBe(false);
+      expect(evaluation.blockers).toContain(
+        `Command test:backend is stale; newest package input ${file} is newer than command evidence.`
+      );
+      expect(evaluation.blockers).toContain(
+        `Manual evidence deployed-backend-smoke is stale; newest package input ${file} is newer than manual evidence.`
+      );
+    } finally {
+      rmSync(cwd, { force: true, recursive: true });
+    }
+  });
+
   it("selects test lanes from changed files with deterministic JSON output", () => {
     const output = runNodeScript("scripts/select-test-lanes.mjs", [
       "--files",

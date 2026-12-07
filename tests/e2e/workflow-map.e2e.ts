@@ -92,7 +92,7 @@ test.describe("workflow-map E2E coverage", () => {
     await expect(page.getByRole("region", { name: "Visual baseline approvals" })).toBeVisible();
     await page.getByRole("button", { name: "Log mismatch" }).click();
     await expect(page.getByRole("status", { name: "Visual QA feedback" })).toContainText(
-      "Visual mismatch recorded."
+      "Visual mismatch comment sent."
     );
 
     await goToWorkflow(page, "Status");

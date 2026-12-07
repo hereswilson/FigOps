@@ -7,6 +7,7 @@ describe("shared contracts to API router integration", () => {
   it("normalizes contract payloads before the API use case writes through the repository", async () => {
     const repository = new InMemoryProjectRepository();
     const handleRequest = createApiHandler({
+      requiredBearerToken: "plugin-api-token",
       createId: () => "project_01hzzzzzzzzzzzzzzzzzzzzzzz",
       now: () => new Date("2026-06-05T12:00:00.000Z"),
       projectRepository: repository
@@ -19,7 +20,7 @@ describe("shared contracts to API router integration", () => {
           ignored: "does-not-cross-contract-boundary",
           name: " Checkout redesign "
         }),
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", authorization: "Bearer plugin-api-token" },
         method: "POST"
       })
     );

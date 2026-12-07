@@ -39,6 +39,6 @@ export const nextSetupStepIndex = (currentIndex: number, stepCount: number): num
 export const previousSetupStepIndex = (currentIndex: number): number =>
   Math.max(currentIndex - 1, 0);
 
-export const setupStepIndexAfterProviderChange = (): number => 1;
+export const setupStepIndexAfterProviderChange = (): number => 0;
 
 export const setupStepIndexAfterDiagnosticsRun = (): number => 2;

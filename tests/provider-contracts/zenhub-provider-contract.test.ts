@@ -243,7 +243,7 @@ describe("Zenhub provider contract", () => {
     });
   });
 
-  it("maps auth and rate-limit HTTP status failures to provider errors", async () => {
+  it("maps auth and rate-limit failures without replaying GraphQL POST requests", async () => {
     const authFetcher = responseSequence([{ ok: false, status: 401, statusText: "Unauthorized" }]);
     const rateLimitFetcher = responseSequence([
       { ok: false, status: 429, statusText: "Too Many Requests" }
@@ -273,7 +273,7 @@ describe("Zenhub provider contract", () => {
       provider: "Zenhub",
       status: 429
     });
-    expect(rateLimitFetcher).toHaveBeenCalledTimes(2);
+    expect(rateLimitFetcher).toHaveBeenCalledTimes(1);
   });
 
   it("rejects malformed Zenhub GraphQL DTOs before domain mapping", async () => {

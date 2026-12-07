@@ -6,7 +6,6 @@ import type {
 import type { DesignAst, DesignAstNode } from "@core/design/DesignAst";
 import {
   designComponentNodes,
-  flattenDesignAstNodes,
   flattenImplementationComponents
 } from "@core/design/DesignAstTraversal";
 import type { ImplementationAst, ImplementedComponent } from "./ImplementationAst";
@@ -173,42 +172,13 @@ export const groupBreakpointFrames = (designAst: DesignAst): ResponsiveHandoffPa
 };
 
 export const buildDesignChangeComparisonPreview = (
-  designAst: DesignAst
-): DesignChangeComparisonReadModel => {
-  const nodes = flattenDesignNodes(designAst.roots);
-  const tokenChanges = nodes.flatMap((node) =>
-    node.tokens.slice(0, 3).map((token) => ({
-      path: `${node.name}.tokens.${token.property}`,
-      before: "last-reviewed",
-      after: token.name
-    }))
-  );
-  const layoutChanges = nodes.flatMap((node) =>
-    node.kind === "layout" && node.layout.gap !== undefined
-      ? [
-          {
-            path: `${node.name}.layout.gap`,
-            before: "last-reviewed",
-            after: node.layout.gap
-          }
-        ]
-      : []
-  );
-  const groups = [
-    { kind: "token" as const, changes: tokenChanges },
-    { kind: "layout" as const, changes: layoutChanges }
-  ].filter((group) => group.changes.length > 0);
-
-  return {
-    handoffId: "last-reviewed-handoff",
-    changed: groups.length > 0,
-    summary:
-      groups.length === 0
-        ? "No changes since the last reviewed handoff."
-        : `${groups.reduce((total, group) => total + group.changes.length, 0)} changes since the last reviewed handoff.`,
-    groups
-  };
-};
+  _designAst: DesignAst
+): DesignChangeComparisonReadModel => ({
+  handoffId: "",
+  changed: false,
+  summary: "No saved comparison baseline for this selection.",
+  groups: []
+});
 
 const suggestionForComponent = (
   figmaComponentName: string,
@@ -300,9 +270,6 @@ const storybookLinksByFigmaComponentName = (
 
 const componentNodes = (designAst: DesignAst): Extract<DesignAstNode, { kind: "component" }>[] =>
   [...designComponentNodes(designAst)];
-
-const flattenDesignNodes = (nodes: readonly DesignAstNode[]): readonly DesignAstNode[] =>
-  flattenDesignAstNodes(nodes);
 
 const breakpointOrder = ["mobile", "tablet", "desktop", "wide"] as const;
 

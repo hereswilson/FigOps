@@ -54,10 +54,10 @@ const codegenFrameworkLabels = [
   "Component Map Schema"
 ];
 
-const createSettingsBridge = (): PluginBridgeClient => ({
+const createSettingsBridge = (providerSelectionConfigured = true): PluginBridgeClient => ({
   send: vi.fn(async <TResponse,>(message: any): Promise<TResponse> => {
     if (message.type === "settings.getSettingsPanelReadModel") {
-      const settings = createDefaultSettings();
+      const settings = { ...createDefaultSettings(), providerSelectionConfigured };
       return {
         settings,
         componentMapJson: JSON.stringify(settings.componentMap.entries, null, 2),
@@ -902,6 +902,7 @@ describe("UI panels", () => {
     fireEvent.change(await screen.findByLabelText("Issue Tracker"), {
       target: { value: "azure-devops-server" }
     });
+    fireEvent.click(screen.getByRole("button", { name: "Next setup step" }));
     fireEvent.change(screen.getByLabelText("ADO Server URL"), {
       target: { value: "https://ado.company.test/tfs" }
     });
@@ -943,7 +944,7 @@ describe("UI panels", () => {
   });
 
   it("progressively discloses credential fields for the active provider", async () => {
-    renderWithQueryClient(<SettingsPanel bridge={createSettingsBridge()} />);
+    renderWithQueryClient(<SettingsPanel bridge={createSettingsBridge(false)} />);
 
     await screen.findByLabelText("Issue Tracker");
     expect(screen.getByLabelText("Source Control")).toHaveValue("");
@@ -952,6 +953,9 @@ describe("UI panels", () => {
     fireEvent.change(screen.getByLabelText("Issue Tracker"), {
       target: { value: "azure-devops" }
     });
+    expect(screen.getByLabelText("Source Control")).toHaveValue("");
+    fireEvent.change(screen.getByLabelText("Source Control"), { target: { value: "none" } });
+    fireEvent.click(screen.getByRole("button", { name: "Next setup step" }));
 
     expect(screen.getByLabelText("ADO Organization")).toBeInTheDocument();
     expect(screen.queryByLabelText("ADO Server URL")).not.toBeInTheDocument();
@@ -961,22 +965,25 @@ describe("UI panels", () => {
     fireEvent.change(screen.getByLabelText("Issue Tracker"), {
       target: { value: "jira-cloud" }
     });
+    fireEvent.click(screen.getByRole("button", { name: "Next setup step" }));
 
     expect(screen.getByLabelText("Jira Cloud Site URL")).toBeInTheDocument();
     expect(screen.getByLabelText("Jira Cloud Email")).toBeInTheDocument();
-    expect(screen.getByLabelText("ADO Organization")).toBeInTheDocument();
+    expect(screen.queryByLabelText("ADO Organization")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Jira Data Center Base URL")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Previous setup step" }));
     fireEvent.change(screen.getByLabelText("Source Control"), {
       target: { value: "none" }
     });
+    fireEvent.click(screen.getByRole("button", { name: "Next setup step" }));
     expect(screen.queryByLabelText("ADO Organization")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Previous setup step" }));
     fireEvent.change(screen.getByLabelText("Issue Tracker"), {
       target: { value: "azure-devops-server" }
     });
+    fireEvent.click(screen.getByRole("button", { name: "Next setup step" }));
 
     expect(screen.getByLabelText("ADO Server URL")).toBeInTheDocument();
     expect(screen.getByLabelText("ADO Collection")).toBeInTheDocument();
@@ -989,6 +996,7 @@ describe("UI panels", () => {
     fireEvent.change(await screen.findByLabelText("Source Control"), {
       target: { value: "github-enterprise-server" }
     });
+    fireEvent.click(screen.getByRole("button", { name: "Next setup step" }));
 
     expect(screen.getByLabelText("GitHub Enterprise Server Base URL")).toHaveAttribute(
       "placeholder",
@@ -1012,6 +1020,7 @@ describe("UI panels", () => {
     fireEvent.change(screen.getByLabelText("Source Control"), {
       target: { value: "gitlab-self-managed" }
     });
+    fireEvent.click(screen.getByRole("button", { name: "Next setup step" }));
 
     expect(screen.getByLabelText("GitLab Self-Managed Base URL")).toHaveAttribute(
       "placeholder",
@@ -1035,6 +1044,7 @@ describe("UI panels", () => {
     fireEvent.change(await screen.findByLabelText("Issue Tracker"), {
       target: { value: "linear" }
     });
+    fireEvent.click(screen.getByRole("button", { name: "Next setup step" }));
 
     expect(screen.getByText(/Example: base URL not required, repository team-key/))
       .toBeInTheDocument();
@@ -1045,6 +1055,7 @@ describe("UI panels", () => {
     fireEvent.change(screen.getByLabelText("Source Control"), {
       target: { value: "bitbucket-data-center" }
     });
+    fireEvent.click(screen.getByRole("button", { name: "Next setup step" }));
 
     expect(screen.getByLabelText("Bitbucket Data Center Base URL")).toHaveAttribute(
       "placeholder",
@@ -1063,7 +1074,7 @@ describe("UI panels", () => {
   });
 
   it("renders a step-by-step setup wizard for enterprise provider configuration", async () => {
-    renderWithQueryClient(<SettingsPanel bridge={createSettingsBridge()} />);
+    renderWithQueryClient(<SettingsPanel bridge={createSettingsBridge(false)} />);
 
     const wizard = await screen.findByRole("region", { name: "Setup wizard" });
     expect(within(wizard).getByRole("heading", { name: "Setup wizard" }))
@@ -1085,6 +1096,7 @@ describe("UI panels", () => {
       if (message.type === "settings.getSettingsPanelReadModel") {
         const settings = {
           ...createDefaultSettings(),
+          providerSelectionConfigured: true,
           activeIssueTracker: "github-enterprise-server" as const,
           activeSourceControl: "none" as const,
           credentials: {
@@ -1170,6 +1182,7 @@ describe("UI panels", () => {
       if (message.type === "settings.getSettingsPanelReadModel") {
         const settings = {
           ...createDefaultSettings(),
+          providerSelectionConfigured: true,
           activeIssueTracker: "asana" as const,
           activeSourceControl: "github" as const,
           credentials: {
@@ -1266,7 +1279,7 @@ describe("UI panels", () => {
     const testBridge: PluginBridgeClient = {
       send: vi.fn(async <TResponse,>(message: any): Promise<TResponse> => {
         if (message.type === "settings.getSettingsPanelReadModel") {
-          const settings = createDefaultSettings();
+          const settings = { ...createDefaultSettings(), providerSelectionConfigured: true };
           return {
             settings,
             componentMapJson: JSON.stringify(settings.componentMap.entries, null, 2),

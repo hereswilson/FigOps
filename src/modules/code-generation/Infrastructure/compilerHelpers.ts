@@ -203,7 +203,12 @@ const escapeHtmlText = (value: string): string =>
   value
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;");
+    .replaceAll(">", "&gt;")
+    .replaceAll("{", "&#123;")
+    .replaceAll("}", "&#125;")
+    .replaceAll("@", "&#64;")
+    .replaceAll("`", "&#96;")
+    .replaceAll("\\", "&#92;");
 
 const languageForFramework = (framework: CodegenFramework): GeneratedSnippet["language"] => {
   switch (framework) {
@@ -328,7 +333,7 @@ const astStackDirection = (
 ): "Column" | "Row" | undefined => {
   const node = request ? findAstNodeById(nodeId, request) : undefined;
 
-  if (node?.kind !== "layout") {
+  if ((node?.kind !== "layout" && node?.kind !== "component") || !node.layout) {
     return undefined;
   }
 

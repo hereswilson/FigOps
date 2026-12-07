@@ -56,6 +56,50 @@ describe("workflow home model", () => {
       taskLinkDetail: "Link after selecting a frame.",
       taskLinkLabel: "No selected frame",
       syncLabel: "Clear",
+      packagePreview: {
+        statusLabel: "Needs selection",
+        summary: "Select a frame to create the first reviewable handoff package.",
+        title: "Handoff Package"
+      },
+      packageItems: expect.arrayContaining([
+        expect.objectContaining({
+          detail: "Select a frame.",
+          label: "Selection snapshot",
+          statusLabel: "Needs attention"
+        }),
+        expect.objectContaining({
+          detail: "Link after selecting a frame.",
+          label: "Linked task context",
+          statusLabel: "Waiting"
+        }),
+        expect.objectContaining({
+          detail: "Generate after the package is prepared.",
+          label: "Code and tokens",
+          statusLabel: "Waiting"
+        }),
+        expect.objectContaining({
+          detail: "No queued updates.",
+          label: "Pending Sync",
+          statusLabel: "Clear"
+        }),
+        expect.objectContaining({
+          detail: "Record after generation.",
+          label: "Build evidence",
+          statusLabel: "Waiting"
+        })
+      ]),
+      readinessItems: expect.arrayContaining([
+        expect.objectContaining({
+          detail: "Select a frame to start the handoff package.",
+          label: "Current selection",
+          statusLabel: "Needs attention"
+        }),
+        expect.objectContaining({
+          detail: "Provider access can be checked before linking work.",
+          label: "Provider access",
+          statusLabel: "Available"
+        })
+      ]),
       nextAction: {
         description: "Connect your work tracker before linking frames to tasks.",
         label: "Connect providers",
@@ -113,6 +157,34 @@ describe("workflow home model", () => {
       selectedNodeName: "Checkout Desktop",
       selectionStatus: "Frame selected",
       selectionSummary: "FRAME selected",
+      packagePreview: {
+        statusLabel: "Needs task link",
+        summary: "Link the selected frame to make the package useful for developers and PMs."
+      },
+      packageItems: expect.arrayContaining([
+        expect.objectContaining({
+          detail: "Checkout Desktop is ready.",
+          label: "Selection snapshot",
+          statusLabel: "Ready"
+        }),
+        expect.objectContaining({
+          detail: "No task linked.",
+          label: "Linked task context",
+          statusLabel: "Needs attention"
+        })
+      ]),
+      readinessItems: expect.arrayContaining([
+        expect.objectContaining({
+          detail: "Checkout Desktop is selected.",
+          label: "Current selection",
+          statusLabel: "Ready"
+        }),
+        expect.objectContaining({
+          detail: "Link the selected frame to a real work item.",
+          label: "Task link",
+          statusLabel: "Needs attention"
+        })
+      ]),
       taskLinkDetail: "No task linked.",
       taskLinkLabel: "Not linked",
       nextAction: {
@@ -154,6 +226,35 @@ describe("workflow home model", () => {
     ).toMatchObject({
       taskLinkDetail: "Checkout form - Ready for QA",
       taskLinkLabel: "UX-42",
+      packagePreview: {
+        statusLabel: "Ready to prepare",
+        summary:
+          "Prepare the selected frame into a reviewable package with task context, code, tokens, sync, and QA evidence."
+      },
+      packageItems: expect.arrayContaining([
+        expect.objectContaining({
+          detail: "UX-42 is linked.",
+          label: "Linked task context",
+          statusLabel: "Ready"
+        }),
+        expect.objectContaining({
+          detail: "Prepare handoff to generate snippets and token specs.",
+          label: "Code and tokens",
+          statusLabel: "Available"
+        })
+      ]),
+      readinessItems: expect.arrayContaining([
+        expect.objectContaining({
+          detail: "UX-42 is linked to Checkout form.",
+          label: "Task link",
+          statusLabel: "Ready"
+        }),
+        expect.objectContaining({
+          detail: "Ready to generate from the current selection.",
+          label: "Handoff Package",
+          statusLabel: "Available"
+        })
+      ]),
       nextAction: {
         description: "Check the selected frame before generating handoff output.",
         label: "Prepare handoff",
@@ -220,6 +321,24 @@ describe("workflow home model", () => {
     ).toMatchObject({
       queuedCount: 2,
       syncLabel: "2 pending",
+      packagePreview: {
+        statusLabel: "Needs sync review",
+        summary: "Review pending updates before sending package changes to providers."
+      },
+      packageItems: expect.arrayContaining([
+        expect.objectContaining({
+          detail: "2 queued updates need review.",
+          label: "Pending Sync",
+          statusLabel: "Needs attention"
+        })
+      ]),
+      readinessItems: expect.arrayContaining([
+        expect.objectContaining({
+          detail: "2 queued updates need retry or discard.",
+          label: "Pending Sync",
+          statusLabel: "Needs attention"
+        })
+      ]),
       nextAction: {
         description: "Review queued updates before sending anything.",
         label: "Sync pending work",

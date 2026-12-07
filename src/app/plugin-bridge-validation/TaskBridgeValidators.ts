@@ -82,7 +82,7 @@ export const taskRequestValidators: MessageShapeValidatorMap = {
     validateFields(message, ["designTokens", "itemId", "markdownSpec", "provider", "type"], () =>
       validateInOrder([
         () => validateStringField(message, "itemId"),
-        () => validateStringField(message, "markdownSpec", { maxLength: maxLongText }),
+        () => message.markdownSpec === "" ? ok : validateStringField(message, "markdownSpec", { maxLength: maxLongText }),
         () => validateDesignTokens(message.designTokens),
         () => validateOptionalTrackerProvider(message)
       ])

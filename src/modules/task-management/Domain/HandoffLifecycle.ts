@@ -152,7 +152,7 @@ const baselineSignatures = (
       tokens[`${node.name}.tokens.${token.property}`] = token.name;
     }
 
-    if (node.kind === "layout") {
+    if ((node.kind === "layout" || node.kind === "component") && node.layout) {
       layouts[node.name] = {
         direction: node.layout.direction,
         ...(node.layout.gap === undefined ? {} : { gap: node.layout.gap })

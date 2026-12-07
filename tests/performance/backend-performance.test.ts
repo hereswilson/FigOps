@@ -22,6 +22,7 @@ describe("backend performance budgets", () => {
       expiresAt: new Date("2026-06-05T13:00:00.000Z")
     });
     const handleRequest = createApiHandler({
+      requiredBearerToken: "plugin-api-token",
       projectRepository: new InMemoryProjectRepository(),
       backendStateRepository,
       createUsageEventId: () => "usage_01hzzzzzzzzzzzzzzzzzzzzzzz",
@@ -37,7 +38,7 @@ describe("backend performance budgets", () => {
               sessionId: "session_01hzzzzzzzzzzzzzzzzzzzzzzz",
               eventName: "handoff.opened"
             }),
-            headers: { "content-type": "application/json" },
+            headers: { "content-type": "application/json", authorization: "Bearer plugin-api-token" },
             method: "POST"
           })
         );
@@ -88,6 +89,7 @@ describe("backend performance budgets", () => {
 
     const linearScan = vi.spyOn(backendStateRepository.sessions, "find");
     const handleRequest = createApiHandler({
+      requiredBearerToken: "plugin-api-token",
       projectRepository: new InMemoryProjectRepository(),
       backendStateRepository,
       createUsageEventId: () => "usage_01hzzzzzzzzzzzzzzzzzzzzzzz",
@@ -103,7 +105,7 @@ describe("backend performance budgets", () => {
               sessionId: activeSessionId,
               eventName: "handoff.opened"
             }),
-            headers: { "content-type": "application/json" },
+            headers: { "content-type": "application/json", authorization: "Bearer plugin-api-token" },
             method: "POST"
           })
         );
@@ -138,6 +140,7 @@ describe("backend performance budgets", () => {
       record: vi.fn()
     };
     const handleRequest = createApiHandler({
+      requiredBearerToken: "plugin-api-token",
       projectRepository: new InMemoryProjectRepository(),
       backendStateRepository: new InMemoryBackendStateRepository(),
       createCorrelationId: () => "corr_perf_observed_error",
@@ -161,6 +164,7 @@ describe("backend performance budgets", () => {
             new Request(`https://api.figops.test${apiRoutes.usage}`, {
               body,
               headers: {
+                authorization: "Bearer plugin-api-token",
                 "content-length": String(new TextEncoder().encode(body).byteLength),
                 "content-type": "application/json"
               },

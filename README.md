@@ -105,6 +105,10 @@ Additional static analysis is included for production hardening:
 
 TanStack UI packages are pinned for targeted UI concerns: `@tanstack/react-query`, `@tanstack/react-form`, `@tanstack/react-table`, `@tanstack/react-virtual`, and `@tanstack/react-pacer`. Packages are kept on releases allowed by the repo's 24-hour `minimumReleaseAge` policy rather than automatically taking just-published versions.
 
+## Development Runtime
+
+Use Node.js 24.21.0 LTS (recorded in `.nvmrc`) and pnpm 11.5.1. On Windows with NVM, run `nvm install 24.21.0` and `nvm use 24.21.0`. Keep runtime updates subject to the [24-hour dependency rule](docs/dependency-update-governance.md).
+
 ## Scripts
 
 - `pnpm test`: run Vitest behavioral tests, excluding the dedicated performance suite.

@@ -103,6 +103,7 @@ export const registerTaskComposition = (options: TaskCompositionOptions): TaskCo
 type TaskCompositionAuditEvent = Parameters<RecordLocalAuditEventHandler["handle"]>[0];
 
 interface TaskCompositionContext {
+  readonly mediator: Mediator;
   readonly audit: (event: TaskCompositionAuditEvent) => Promise<void>;
   readonly auditTimelineRepository: ClientStorageLocalAuditTimelineRepository;
   readonly canvasLinks: CanvasLinkRepository;
@@ -149,6 +150,7 @@ const createTaskCompositionContext = ({
   );
 
   return {
+    mediator,
     audit: (event) => recordAuditSafely(recordAuditEvent, event),
     auditTimelineRepository,
     canvasLinks,
@@ -283,6 +285,7 @@ const registerCanvasStatusRequest = ({
 
 const registerTaskWriteRequests = ({
   audit,
+  mediator,
   connectionResolver,
   providerRegistry,
   publishEvent,
@@ -335,7 +338,8 @@ const registerTaskWriteRequests = ({
       selectionProvider,
       versionHistory,
       publishEvent,
-      taskWriteOutbox
+      taskWriteOutbox,
+      mediator
     ).handle(command);
     await auditWriteResult(
       audit,

@@ -2,6 +2,7 @@ import type { SelectionNodeSnapshot } from "@core/figma/SelectionSnapshot";
 import type { CodegenRequest, ICodeCompiler } from "../Domain/CodegenTypes";
 import {
   childrenCode,
+  escapeText,
   indent,
   isButtonLike,
   layoutMetadataAttributes,
@@ -41,5 +42,3 @@ export class ReactJsxCompiler implements ICodeCompiler {
     return children ? `<div${attributes}>\n${indent(children)}\n</div>` : `<div${attributes} />`;
   }
 }
-
-const escapeText = (value: string): string => value.replaceAll("<", "&lt;").replaceAll(">", "&gt;");

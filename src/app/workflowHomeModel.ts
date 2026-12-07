@@ -10,6 +10,12 @@ import {
 
 export type WorkflowHomeActionTarget = "code" | "settings" | "sync" | "tasks";
 export type WorkflowHomeActivationStatus = "available" | "current" | "later";
+export type WorkflowHomeReadinessStatus =
+  | "available"
+  | "clear"
+  | "needs-attention"
+  | "ready"
+  | "waiting";
 
 interface WorkflowHomeAction {
   readonly description: string;
@@ -29,9 +35,26 @@ export interface WorkflowHomeActivationStep {
   readonly workflowId: string;
 }
 
+export interface WorkflowHomePackagePreview {
+  readonly statusLabel: string;
+  readonly summary: string;
+  readonly title: "Handoff Package";
+}
+
+export interface WorkflowHomeStatusItem {
+  readonly detail: string;
+  readonly id: string;
+  readonly label: string;
+  readonly status: WorkflowHomeReadinessStatus;
+  readonly statusLabel: string;
+}
+
 export interface WorkflowHomeModel {
   readonly activationPath: readonly WorkflowHomeActivationStep[];
+  readonly packageItems: readonly WorkflowHomeStatusItem[];
+  readonly packagePreview: WorkflowHomePackagePreview;
   readonly queuedCount: number;
+  readonly readinessItems: readonly WorkflowHomeStatusItem[];
   readonly selectedNodeId: string | null;
   readonly selectedNodeName: string;
   readonly selectionStatus: string;
@@ -68,6 +91,21 @@ export const buildWorkflowHomeModel = ({
 
   return {
     queuedCount,
+    packageItems: packageItemsFor({
+      linkedTask,
+      linkedTaskKey,
+      queuedCount,
+      selectedNode,
+      selectedNodeName
+    }),
+    packagePreview: packagePreviewFor({ linkedTask, queuedCount, selectedNode }),
+    readinessItems: readinessItemsFor({
+      linkedTask,
+      linkedTaskKey,
+      queuedCount,
+      selectedNode,
+      selectedNodeName
+    }),
     selectedNodeId,
     selectedNodeName,
     selectionStatus,
@@ -78,6 +116,243 @@ export const buildWorkflowHomeModel = ({
     activationPath: activationPathFor({ linkedTask, queuedCount, selectedNode }),
     nextAction: nextActionFor({ linkedTask, queuedCount, selectedNode, selectedNodeName })
   };
+};
+
+const packagePreviewFor = ({
+  linkedTask,
+  queuedCount,
+  selectedNode
+}: {
+  readonly linkedTask?: TaskItemDto | null;
+  readonly queuedCount: number;
+  readonly selectedNode: SelectionNodeSnapshot | null;
+}): WorkflowHomePackagePreview => {
+  if (queuedCount > 0) {
+    return {
+      title: "Handoff Package",
+      statusLabel: "Needs sync review",
+      summary: "Review pending updates before sending package changes to providers."
+    };
+  }
+
+  if (linkedTask) {
+    return {
+      title: "Handoff Package",
+      statusLabel: "Ready to prepare",
+      summary:
+        "Prepare the selected frame into a reviewable package with task context, code, tokens, sync, and QA evidence."
+    };
+  }
+
+  if (selectedNode) {
+    return {
+      title: "Handoff Package",
+      statusLabel: "Needs task link",
+      summary: "Link the selected frame to make the package useful for developers and PMs."
+    };
+  }
+
+  return {
+    title: "Handoff Package",
+    statusLabel: "Needs selection",
+    summary: "Select a frame to create the first reviewable handoff package."
+  };
+};
+
+const packageItemsFor = ({
+  linkedTask,
+  linkedTaskKey,
+  queuedCount,
+  selectedNode,
+  selectedNodeName
+}: {
+  readonly linkedTask?: TaskItemDto | null;
+  readonly linkedTaskKey: string | null;
+  readonly queuedCount: number;
+  readonly selectedNode: SelectionNodeSnapshot | null;
+  readonly selectedNodeName: string;
+}): readonly WorkflowHomeStatusItem[] => [
+  {
+    id: "selection-snapshot",
+    label: "Selection snapshot",
+    ...statusDetail(
+      selectedNode ? "ready" : "needs-attention",
+      selectedNode ? `${selectedNodeName} is ready.` : "Select a frame."
+    )
+  },
+  {
+    id: "linked-task-context",
+    label: "Linked task context",
+    ...statusDetail(
+      taskLinkReadinessStatus({ linkedTask, selectedNode }),
+      linkedTaskContextDetail({ linkedTask, linkedTaskKey, selectedNode })
+    )
+  },
+  {
+    id: "code-and-tokens",
+    label: "Code and tokens",
+    ...statusDetail(
+      linkedTask ? "available" : "waiting",
+      linkedTask
+        ? "Prepare handoff to generate snippets and token specs."
+        : "Generate after the package is prepared."
+    )
+  },
+  {
+    id: "pending-sync",
+    label: "Pending Sync",
+    ...statusDetail(
+      queuedCount > 0 ? "needs-attention" : "clear",
+      queuedCount > 0 ? `${queuedCount} queued updates need review.` : "No queued updates."
+    )
+  },
+  {
+    id: "build-evidence",
+    label: "Build evidence",
+    ...statusDetail("waiting", "Record after generation.")
+  }
+];
+
+const readinessItemsFor = ({
+  linkedTask,
+  linkedTaskKey,
+  queuedCount,
+  selectedNode,
+  selectedNodeName
+}: {
+  readonly linkedTask?: TaskItemDto | null;
+  readonly linkedTaskKey: string | null;
+  readonly queuedCount: number;
+  readonly selectedNode: SelectionNodeSnapshot | null;
+  readonly selectedNodeName: string;
+}): readonly WorkflowHomeStatusItem[] => [
+  {
+    id: "current-selection",
+    label: "Current selection",
+    ...statusDetail(
+      selectedNode ? "ready" : "needs-attention",
+      selectedNode
+        ? `${selectedNodeName} is selected.`
+        : "Select a frame to start the handoff package."
+    )
+  },
+  {
+    id: "provider-access",
+    label: "Provider access",
+    ...statusDetail(
+      linkedTask ? "ready" : "available",
+      linkedTask
+        ? "Provider returned linked task context."
+        : "Provider access can be checked before linking work."
+    )
+  },
+  {
+    id: "task-link",
+    label: "Task link",
+    ...statusDetail(
+      taskLinkReadinessStatus({ linkedTask, selectedNode }),
+      taskLinkReadinessDetail({ linkedTask, linkedTaskKey, selectedNode })
+    )
+  },
+  {
+    id: "handoff-package",
+    label: "Handoff Package",
+    ...statusDetail(
+      linkedTask ? "available" : "waiting",
+      linkedTask
+        ? "Ready to generate from the current selection."
+        : "Available after a frame and task are linked."
+    )
+  },
+  {
+    id: "pending-sync",
+    label: "Pending Sync",
+    ...statusDetail(
+      queuedCount > 0 ? "needs-attention" : "clear",
+      queuedCount > 0 ? `${queuedCount} queued updates need retry or discard.` : "No queued updates."
+    )
+  },
+  {
+    id: "build-evidence",
+    label: "Build evidence",
+    ...statusDetail("waiting", "Record in Verify after generation.")
+  }
+];
+
+const linkedTaskContextDetail = ({
+  linkedTask,
+  linkedTaskKey,
+  selectedNode
+}: {
+  readonly linkedTask?: TaskItemDto | null;
+  readonly linkedTaskKey: string | null;
+  readonly selectedNode: SelectionNodeSnapshot | null;
+}): string => {
+  if (linkedTask) {
+    return `${compactText(linkedTaskKey ?? linkedTask.id, "Linked task")} is linked.`;
+  }
+
+  return selectedNode ? "No task linked." : "Link after selecting a frame.";
+};
+
+const taskLinkReadinessStatus = ({
+  linkedTask,
+  selectedNode
+}: {
+  readonly linkedTask?: TaskItemDto | null;
+  readonly selectedNode: SelectionNodeSnapshot | null;
+}): WorkflowHomeReadinessStatus => {
+  if (linkedTask) {
+    return "ready";
+  }
+
+  return selectedNode ? "needs-attention" : "waiting";
+};
+
+const taskLinkReadinessDetail = ({
+  linkedTask,
+  linkedTaskKey,
+  selectedNode
+}: {
+  readonly linkedTask?: TaskItemDto | null;
+  readonly linkedTaskKey: string | null;
+  readonly selectedNode: SelectionNodeSnapshot | null;
+}): string => {
+  if (linkedTask) {
+    return `${compactText(linkedTaskKey ?? linkedTask.id, "Linked task")} is linked to ${compactText(
+      linkedTask.title,
+      "Linked task"
+    )}.`;
+  }
+
+  return selectedNode
+    ? "Link the selected frame to a real work item."
+    : "Link after selecting a frame.";
+};
+
+const statusDetail = (
+  status: WorkflowHomeReadinessStatus,
+  detail: string
+): Pick<WorkflowHomeStatusItem, "detail" | "status" | "statusLabel"> => ({
+  detail,
+  status,
+  statusLabel: readinessStatusLabel(status)
+});
+
+const readinessStatusLabel = (status: WorkflowHomeReadinessStatus): string => {
+  if (status === "needs-attention") {
+    return "Needs attention";
+  }
+
+  if (status === "ready") {
+    return "Ready";
+  }
+
+  if (status === "available") {
+    return "Available";
+  }
+
+  return status === "clear" ? "Clear" : "Waiting";
 };
 
 export const selectedNodeIdFrom = (selection: SelectionSnapshot | null | undefined): string | null =>

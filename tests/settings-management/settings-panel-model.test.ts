@@ -2,12 +2,47 @@ import { describe, expect, it } from "vitest";
 import type { AppSettings } from "@modules/settings-management";
 import { createDefaultSettings } from "@modules/settings-management";
 import {
+  buildSettingsPanelReadModelForUi,
   credentialSectionsForSettings,
   settingsDraftForSave,
   withPlatformProfileCredential
 } from "@modules/settings-management/UI/SettingsPanelModel";
 
 describe("settings panel view model", () => {
+  it.each([
+    {
+      issueTrackerSelectionConfirmed: true,
+      sourceControlSelectionConfirmed: false,
+      activeProvider: "jira-cloud" as const,
+      activeIssueTracker: "jira-cloud" as const,
+      expectedProvider: "jira-cloud"
+    },
+    {
+      issueTrackerSelectionConfirmed: false,
+      sourceControlSelectionConfirmed: true,
+      activeSourceControl: "github" as const,
+      expectedProvider: "github"
+    }
+  ])("only exposes explicitly selected provider credentials: $expectedProvider", ({ expectedProvider, ...selection }) => {
+    const settings = { ...createDefaultSettings(), ...selection };
+
+    expect(credentialSectionsForSettings(settings).map((section) => section.provider))
+      .toEqual([expectedProvider, "confluence"]);
+    expect(buildSettingsPanelReadModelForUi(settings).settings.providerSelectionConfigured)
+      .toBe(false);
+  });
+
+  it("keeps confirmed legacy providers while fresh defaults remain unconfirmed", () => {
+    const { providerSelectionConfigured: _newFlag, ...legacy } = createDefaultSettings();
+
+    expect(buildSettingsPanelReadModelForUi(legacy).settings.providerSelectionConfigured)
+      .toBe(true);
+    expect(buildSettingsPanelReadModelForUi(legacy).credentialSections.map((section) => section.provider))
+      .toEqual(["azure-devops", "confluence"]);
+    expect(buildSettingsPanelReadModelForUi(createDefaultSettings()).credentialSections.map((section) => section.provider))
+      .toEqual(["confluence"]);
+  });
+
   it("builds credential sections from issue tracker and source-control settings", () => {
     const defaultSettings = createDefaultSettings();
 

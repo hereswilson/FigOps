@@ -1,4 +1,7 @@
 import type { Mediator } from "@core/messaging/Mediator";
+import { AppError } from "@core/errors/AppError";
+import { GetSelectionSnapshotQuery } from "@modules/code-generation/PublicAPI";
+import { GetLinkedTaskQuery } from "@modules/task-management/PublicAPI";
 import type {
   CaptureOverlaySnapshotQuery,
   CompareVisualSnapshotsQuery,
@@ -60,7 +63,23 @@ export class LogVisualMismatchHandler {
   ) {}
 
   async handle(event: LogVisualMismatchEvent): Promise<void> {
-    await this.repository.logMismatch(event.mismatch);
-    await this.mediator.publish(new VisualMismatchLoggedEvent(event.mismatch));
+    let itemId = event.mismatch.itemId;
+    if (!itemId) {
+      const selection = await this.mediator.send(new GetSelectionSnapshotQuery());
+      const linkedTask = selection.selectedNodeIds.length === 1
+        ? await this.mediator.send(new GetLinkedTaskQuery(selection.selectedNodeIds[0]))
+        : null;
+      itemId = linkedTask?.id;
+    }
+    if (!itemId) {
+      throw new AppError({
+        code: "visualQa.selection_not_linked",
+        message: "Select a linked frame before logging a mismatch.",
+        operation: event.type, severity: "warning", slice: "visual-qa"
+      });
+    }
+    const mismatch = { ...event.mismatch, itemId };
+    await this.repository.logMismatch(mismatch);
+    await this.mediator.publish(new VisualMismatchLoggedEvent(mismatch));
   }
 }

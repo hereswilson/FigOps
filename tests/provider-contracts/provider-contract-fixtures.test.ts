@@ -53,7 +53,7 @@ describe("provider contract fixtures", () => {
             id: "7"
           }
         ],
-        id: "9001",
+        id: "42",
         key: "42",
         links: ["https://github.com/figops/app/issues/42"],
         provider: "github",
@@ -221,7 +221,7 @@ describe("provider contract fixtures", () => {
             id: "10"
           }
         ],
-        id: "700",
+        id: "7",
         key: "7",
         links: ["https://gitlab.company.test/figops/app/-/issues/7"],
         provider: "gitlab-self-managed",

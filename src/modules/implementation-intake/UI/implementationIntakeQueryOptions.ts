@@ -4,6 +4,7 @@ import type { PluginBridgeClient } from "@core/plugin-bridge/PluginBridge";
 import { figOpsQueryKeys } from "@core/ui/queryKeys";
 import type { ImplementationParserRequest } from "../PublicAPI/contracts";
 import { CompareImplementationQuery, GetComponentWorkbenchQuery } from "../PublicAPI/messages";
+import { GetDesignAstQuery } from "@modules/code-generation/PublicAPI/messages";
 
 export const implementationSourceFingerprint = (source: string): string => {
   let hash = 2_166_136_261;
@@ -18,34 +19,34 @@ export const implementationSourceFingerprint = (source: string): string => {
 
 export const implementationComparisonQueryOptions = (
   bridge: PluginBridgeClient,
-  designAst: DesignAst,
+  designAst: DesignAst | undefined,
   source: string,
   sourceKind: ImplementationParserRequest["sourceKind"],
   sourceId: string
 ) =>
   queryOptions({
     enabled: false,
-    queryKey: figOpsQueryKeys.implementationIntake.comparison(
+    queryKey: [...figOpsQueryKeys.implementationIntake.comparison(
       sourceKind,
       implementationSourceFingerprint(source)
-    ),
-    queryFn: () =>
-      bridge.send(new CompareImplementationQuery(designAst, source, sourceKind, sourceId))
+    ), sourceId, designAst ? implementationSourceFingerprint(JSON.stringify(designAst)) : "current-selection"],
+    queryFn: async () =>
+      bridge.send(new CompareImplementationQuery(designAst ?? await bridge.send(new GetDesignAstQuery()), source, sourceKind, sourceId))
   });
 
 export const implementationWorkbenchQueryOptions = (
   bridge: PluginBridgeClient,
-  designAst: DesignAst,
+  designAst: DesignAst | undefined,
   source: string,
   sourceKind: ImplementationParserRequest["sourceKind"],
   sourceId: string
 ) =>
   queryOptions({
     enabled: false,
-    queryKey: figOpsQueryKeys.implementationIntake.workbench(
+    queryKey: [...figOpsQueryKeys.implementationIntake.workbench(
       sourceKind,
       implementationSourceFingerprint(source)
-    ),
-    queryFn: () =>
-      bridge.send(new GetComponentWorkbenchQuery(designAst, source, sourceKind, sourceId))
+    ), sourceId, designAst ? implementationSourceFingerprint(JSON.stringify(designAst)) : "current-selection"],
+    queryFn: async () =>
+      bridge.send(new GetComponentWorkbenchQuery(designAst ?? await bridge.send(new GetDesignAstQuery()), source, sourceKind, sourceId))
   });

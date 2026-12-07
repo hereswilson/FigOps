@@ -377,13 +377,29 @@ const sliceTestMatrix = {
     UI: ["tests/documentation-management/documentation-management.test.tsx"]
   },
   "implementation-intake": {
-    Domain: ["tests/implementation-intake/implementation-intake.test.ts"],
-    Application: ["tests/implementation-intake/implementation-intake.test.ts"],
-    Infrastructure: ["tests/implementation-intake/implementation-intake.test.ts"],
-    PublicAPI: ["tests/app/mediator-setup.test.ts"],
+    Domain: [
+      "tests/implementation-intake/implementation-intake.test.ts",
+      "tests/implementation-intake/design-comparison-history.test.ts",
+      "tests/app/design-comparison-history.test.ts"
+    ],
+    Application: [
+      "tests/implementation-intake/implementation-intake.test.ts",
+      "tests/integration/implementation-composition-history.integration.test.ts"
+    ],
+    Infrastructure: [
+      "tests/implementation-intake/implementation-intake.test.ts",
+      "tests/integration/approval-storage-safety.integration.test.ts",
+      "tests/integration/qa-approval-persistence.integration.test.ts"
+    ],
+    PublicAPI: [
+      "tests/app/mediator-setup.test.ts",
+      "tests/app/audit-bridge-contracts.test.ts",
+      "tests/integration/implementation-composition-history.integration.test.ts"
+    ],
     UI: [
       "tests/implementation-intake/implementation-difference-groups.test.ts",
-      "tests/ui/panels.test.tsx"
+      "tests/ui/panels.test.tsx",
+      "tests/ui/design-baseline-action.test.tsx"
     ]
   },
   "settings-management": {
@@ -438,7 +454,11 @@ const sliceTestMatrix = {
       "tests/visual-qa/visual-qa.test.ts"
     ],
     Application: ["tests/visual-qa/visual-qa.test.ts"],
-    Infrastructure: ["tests/visual-qa/visual-qa.test.ts"],
+    Infrastructure: [
+      "tests/visual-qa/visual-qa.test.ts",
+      "tests/integration/approval-storage-safety.integration.test.ts",
+      "tests/integration/qa-approval-persistence.integration.test.ts"
+    ],
     PublicAPI: ["tests/app/mediator-setup.test.ts"],
     UI: ["tests/visual-qa/overlay-interaction.test.ts", "tests/ui/panels.test.tsx"]
   }
@@ -448,7 +468,12 @@ const publicApiGovernance = {
   "code-generation": {
     messageObject: "CodegenMessageTypes",
     registration: ["src/app/composition/CodeGenerationComposition.ts"],
-    coverage: ["tests/code-generation/code-generation.test.ts", "tests/app/mediator-setup.test.ts"]
+    coverage: [
+      "tests/code-generation/code-generation.test.ts",
+      "tests/app/mediator-setup.test.ts",
+      "tests/app/audit-bridge-contracts.test.ts",
+      "tests/implementation-intake/current-selection-comparison.test.ts"
+    ]
   },
   "documentation-management": {
     messageObject: "DocumentationMessageTypes",
@@ -463,7 +488,9 @@ const publicApiGovernance = {
     registration: ["src/app/composition/ImplementationIntakeComposition.ts"],
     coverage: [
       "tests/implementation-intake/implementation-intake.test.ts",
-      "tests/app/mediator-setup.test.ts"
+      "tests/app/mediator-setup.test.ts",
+      "tests/app/audit-bridge-contracts.test.ts",
+      "tests/integration/implementation-composition-history.integration.test.ts"
     ]
   },
   "settings-management": {

@@ -49,7 +49,8 @@ const releaseCommands = [
   {
     script: "security:osv",
     command: "pnpm security:osv",
-    notes: "Required dependency advisory scan before public release."
+    notes: "Required dependency advisory scan before public release.",
+    blockedExitCodes: [2]
   },
   {
     script: "build",
@@ -90,7 +91,7 @@ const releasePackageInputPaths = [
   "vite.plugin.config.ts",
   "vite.ui.config.ts",
   "src",
-  "packages/contracts/src"
+  "packages"
 ];
 
 const releaseArtifactInputPaths = {
@@ -138,7 +139,11 @@ export const evaluateReleaseEvidenceClaim = (
     ? evidence.artifactProvenance
     : [];
   const manualEvidence = Array.isArray(evidence?.manualEvidence) ? evidence.manualEvidence : [];
-  const newestInput = sourceRoot ? newestReleasePackageInput(sourceRoot) : undefined;
+  const newestInput = sourceRoot
+    ? newestReleasePackageInput(sourceRoot, claim === "backend-enabled-enterprise-release"
+        ? [...releasePackageInputPaths, "apps/api"]
+        : releasePackageInputPaths)
+    : undefined;
   const newestArtifact = newestReleaseArtifact(artifactProvenance);
 
   const blockers = [
@@ -451,7 +456,8 @@ const mergeCommandResults = (commandResults) => {
 
     return {
       script: command.script,
-      command: command.command,
+      command: redactReleaseEvidenceText(result.command ?? command.command),
+      ...(result.profile !== undefined ? { profile: redactReleaseEvidenceText(result.profile) } : {}),
       status: normalizeStatus(result.status ?? result.exitCode, command),
       timestamp: result.timestamp ?? result.completedAt ?? "pending",
       notes: redactReleaseEvidenceText(result.notes ?? command.notes),
@@ -873,11 +879,22 @@ const passedCommandEvidenceBlockers = (commands = [], { newestInput } = {}) =>
   commands.flatMap((command) =>
     normalizeStatus(command.status ?? command.exitCode, commandByScript(command.script)) === "pass"
       ? [
+          ...commandScopeBlockers(command),
           ...requiredCommandTimestampBlockers(command.script, command.timestamp ?? command.completedAt),
           ...commandFreshnessBlockers(command.script, command.timestamp ?? command.completedAt, newestInput)
         ]
       : []
   );
+
+const commandScopeBlockers = (command) => {
+  const wrongCommand = command.command !== undefined && command.command !== commandByScript(command.script).command;
+  const wrongProfile = command.script === "figma:preflight" &&
+    command.profile !== undefined && command.profile !== "release";
+
+  return wrongCommand || wrongProfile
+    ? [`Command ${command.script} did not use the release command/profile.`]
+    : [];
+};
 
 const packageArtifactDependentCommands = new Set(["build", "figma:preflight"]);
 

@@ -46,9 +46,9 @@ const osvScannerCommand = resolveOsvScannerCommand();
 
 if (!osvScannerCommand) {
   console.warn(
-    "osv-scanner is not installed. Install the official OSV-Scanner CLI to enable this advisory scan."
+    "OSV scan blocked: osv-scanner is not installed. Install the official OSV-Scanner CLI to enable this advisory scan."
   );
-  process.exit(0);
+  process.exit(2);
 }
 
 const result = spawnSync(osvScannerCommand, ["scan", "source", "-r", "."], {
@@ -61,4 +61,4 @@ if (result.error) {
   process.exit(1);
 }
 
-process.exit(result.status ?? 0);
+process.exit(result.status ?? 1);
