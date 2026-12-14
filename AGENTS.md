@@ -87,3 +87,9 @@ When a smart lane selector or governance test names a lane, honor it.
 - Use subagents only when work is explicitly delegated or clearly authorized, and give each subagent disjoint ownership.
 - Keep provider/backend/UI/security/performance changes small enough to verify.
 - Final summaries must include changed areas, tests run, remaining TODOs, and any manual/backend/provider evidence still required.
+
+## Project orientation
+
+Start with [README.md](README.md) for the plugin and [VISION.md](VISION.md)
+for the longer-term design handoff workflow. [PLAN.md](PLAN.md) points to
+the [acceptance checklist](docs/plan-checklist.md), which owns delivery status.
